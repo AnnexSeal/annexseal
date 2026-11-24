@@ -9,11 +9,9 @@ TEAM_MONTHLY_PRODUCT_ID = "pdt_annexseal_team_monthly"
 TEAM_ANNUAL_PRODUCT_ID = "pdt_annexseal_team_annual"
 ORG_ANNUAL_PRODUCT_ID = "pdt_annexseal_org_annual"
 
-# Bind a free Cloudflare KV namespace in dashboard or via:
-#   npx wrangler kv namespace create LICENSES
-# [[kv_namespaces]]
-# binding = "LICENSES"
-# id = "REPLACE_WITH_KV_NAMESPACE_ID"
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "4dcd16f9901f4a11bf8251122c16c8ad"
 
 # Set secrets via Wrangler (NEVER commit private keys!):
 #   npx wrangler secret put DODO_WEBHOOK_SECRET
