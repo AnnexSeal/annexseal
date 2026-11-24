@@ -361,9 +361,19 @@ export function App() {
   };
 
   const handleBuildEnisaDossier = async () => {
-    const cveIds = (analysis?.report.kevMatches ?? []).map((m) => m.entry.cveId);
-    const affectedComponents = (analysis?.report.kevMatches ?? [])
-      .map((m) => m.purl ?? `${m.componentName}@${m.componentVersion}`);
+    const allMatches = analysis?.report.kevMatches ?? [];
+    const activeMatches = allMatches.filter(
+      (m) => m.vexStatus !== 'not_affected' && m.vexStatus !== 'fixed',
+    );
+    const relevantMatches = activeMatches.length > 0 ? activeMatches : allMatches;
+    const cveIds = relevantMatches.map((m) => m.entry.cveId);
+    const affectedComponents = relevantMatches.map(
+      (m) => m.purl ?? `${m.componentName}@${m.componentVersion}`,
+    );
+    const maxCvss =
+      relevantMatches.length > 0
+        ? Math.max(...relevantMatches.map((m) => m.entry.cvss))
+        : undefined;
     const res = await callWorker<EnisaSrpDossier>({
       type: 'enisa-dossier',
       input: {
@@ -381,7 +391,7 @@ export function App() {
         awarenessTimestampIso: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
         cveIds: cveIds.length > 0 ? cveIds : ['CVE-2024-3094'],
         affectedComponents,
-        cvssScore: analysis?.report.kevMatches[0]?.entry.cvss,
+        cvssScore: maxCvss,
         exploitationEvidence: evidenceText,
         affectedMemberStates: ['Germany', 'France', 'Netherlands', 'EU-wide'],
         mitigationOrPatchStatus: mitigationText,
@@ -636,14 +646,14 @@ export function App() {
               className={`tab ${activeTab === 'pack' ? 'active' : ''}`}
               onClick={() => setActiveTab('pack')}
             >
-              4. 10-Yr Annex VII Seal &amp; Verifier <span className="pro-tag">Pro</span>
+              4. 10-Yr Annex VII Seal <span className="pro-tag">Pro</span>
             </button>
             <button
               type="button"
               className={`tab ${activeTab === 'enisa' ? 'active' : ''}`}
               onClick={() => setActiveTab('enisa')}
             >
-              5. ENISA SRP 24h/72h/14d Dossier <span className="pro-tag">Pro</span>
+              5. ENISA SRP Dossier <span className="pro-tag">Pro</span>
             </button>
           </div>
 
