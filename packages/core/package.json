@@ -1,0 +1,29 @@
+{
+  "name": "@annexseal/core",
+  "version": "1.0.0",
+  "description": "Zero-egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM parser, validator, auto-healer, bidirectional CycloneDX 1.6 <-> SPDX 3.0.1 converter, offline VEX triage & Ed25519 Annex VII bundler",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noble/ed25519": "^2.2.3",
+    "@noble/hashes": "^1.7.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

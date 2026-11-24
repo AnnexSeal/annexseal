@@ -1,0 +1,54 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "plc-controller-2.1",
+  "documentNamespace": "https://vendor.example.eu/spdx/plc-controller-2.1",
+  "creationInfo": {
+    "created": "2026-10-15T09:30:00Z",
+    "creators": ["Organization: Industrial Controls GmbH <psirt@vendor.example.eu>", "Tool: legacy-spdx-2.0"]
+  },
+  "documentDescribes": ["SPDXRef-Root"],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Root",
+      "name": "plc-controller",
+      "versionInfo": "2.1.0",
+      "downloadLocation": "NOASSERTION",
+      "primaryPackagePurpose": "FIRMWARE"
+    },
+    {
+      "SPDXID": "SPDXRef-BusyBox",
+      "name": "busybox",
+      "versionInfo": "1.35.0",
+      "licenseDeclared": "GPL-2.0-only",
+      "downloadLocation": "https://busybox.net/downloads/busybox-1.35.0.tar.bz2",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:generic/busybox@1.35.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Zlib",
+      "name": "zlib",
+      "versionInfo": "1.2.12",
+      "licenseDeclared": "Zlib",
+      "downloadLocation": "https://zlib.net/zlib-1.2.12.tar.gz"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-Root",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-BusyBox"
+    },
+    {
+      "spdxElementId": "SPDXRef-Root",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Zlib"
+    }
+  ]
+}

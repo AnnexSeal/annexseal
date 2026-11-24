@@ -1,0 +1,23 @@
+{
+  "name": "@annexseal/license-issuer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@annexseal/core": "1.0.0",
+    "@noble/ed25519": "^2.2.3",
+    "@noble/hashes": "^1.7.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250321.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

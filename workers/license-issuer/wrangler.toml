@@ -1,0 +1,20 @@
+name = "annexseal-license-issuer"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+KEY_ID = "anx-prod-2026-1"
+TEAM_MONTHLY_PRODUCT_ID = "pdt_annexseal_team_monthly"
+TEAM_ANNUAL_PRODUCT_ID = "pdt_annexseal_team_annual"
+ORG_ANNUAL_PRODUCT_ID = "pdt_annexseal_org_annual"
+
+# Bind a free Cloudflare KV namespace in dashboard or via:
+#   npx wrangler kv namespace create LICENSES
+# [[kv_namespaces]]
+# binding = "LICENSES"
+# id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Set secrets via Wrangler (NEVER commit private keys!):
+#   npx wrangler secret put DODO_WEBHOOK_SECRET
+#   npx wrangler secret put ANNEXSEAL_SIGNING_PRIVKEY_HEX

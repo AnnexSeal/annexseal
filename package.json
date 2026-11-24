@@ -1,0 +1,24 @@
+{
+  "name": "annexseal-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "AnnexSeal — Zero-Egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM Auto-Healer, Offline VEX Triage & Signed 10-Year Annex VII Packager",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "workers/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "npm run build --workspace=@annexseal/core && npm run build --workspace=annexseal && npm run build --workspace=@annexseal/web && npm run build --workspace=@annexseal/license-issuer",
+    "build:core": "npm run build --workspace=@annexseal/core",
+    "build:cli": "npm run build --workspace=annexseal",
+    "build:web": "npm run build --workspace=@annexseal/web",
+    "build:worker": "npm run build --workspace=@annexseal/license-issuer",
+    "test": "npm run test --workspace=@annexseal/core && npm run test --workspace=annexseal && npm run test --workspace=@annexseal/license-issuer",
+    "typecheck": "npm run typecheck --workspace=@annexseal/core && npm run typecheck --workspace=annexseal && npm run typecheck --workspace=@annexseal/web && npm run typecheck --workspace=@annexseal/license-issuer",
+    "seo": "npm run seo --workspace=@annexseal/web"
+  }
+}

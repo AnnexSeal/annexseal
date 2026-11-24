@@ -1,0 +1,246 @@
+import type {
+  CanonicalComponent,
+  CanonicalSbom,
+  KevEntry,
+  KevMatch,
+  VexStatementInput,
+} from '../types.js';
+import { BUILTIN_KEV_INDEX, satisfiesRange } from './kev-index.js';
+
+function inferEcosystem(comp: CanonicalComponent): string {
+  const purl = comp.purl?.toLowerCase() ?? '';
+  if (purl.startsWith('pkg:npm/')) return 'npm';
+  if (purl.startsWith('pkg:cargo/')) return 'cargo';
+  if (purl.startsWith('pkg:golang/')) return 'golang';
+  if (purl.startsWith('pkg:pypi/')) return 'pypi';
+  if (purl.startsWith('pkg:maven/')) return 'maven';
+  if (
+    purl.startsWith('pkg:apk/') ||
+    purl.startsWith('pkg:deb/') ||
+    purl.startsWith('pkg:rpm/') ||
+    purl.startsWith('pkg:generic/') ||
+    purl.startsWith('pkg:conan/')
+  ) {
+    return 'c-cpp';
+  }
+  return 'generic';
+}
+
+function normalizeName(name: string): string {
+  return name.trim().toLowerCase().replace(/^lib/, '');
+}
+
+export function scanOfflineKev(
+  sbom: CanonicalSbom,
+  extraEntries: readonly KevEntry[] = [],
+  existingVex: readonly VexStatementInput[] = [],
+): KevMatch[] {
+  const db = extraEntries.length > 0 ? [...BUILTIN_KEV_INDEX, ...extraEntries] : BUILTIN_KEV_INDEX;
+  const vexByKey = new Map<string, VexStatementInput>();
+  for (const stmt of existingVex) {
+    vexByKey.set(`${stmt.cveId.toUpperCase()}::${stmt.componentRef ?? ''}`, stmt);
+    if (stmt.purl) vexByKey.set(`${stmt.cveId.toUpperCase()}::${stmt.purl}`, stmt);
+    vexByKey.set(stmt.cveId.toUpperCase(), stmt);
+  }
+
+  const allComponents = sbom.rootComponent
+    ? [sbom.rootComponent, ...sbom.components]
+    : sbom.components;
+
+  const matches: KevMatch[] = [];
+
+  for (const comp of allComponents) {
+    if (!comp.name || !comp.version) continue;
+    const compEco = inferEcosystem(comp);
+    const compLower = comp.name.trim().toLowerCase();
+    const compNoLib = normalizeName(comp.name);
+
+    for (const entry of db) {
+      const entryLower = entry.packageName.toLowerCase();
+      const entryNoLib = normalizeName(entry.packageName);
+
+      const nameMatches =
+        compLower === entryLower ||
+        compLower.endsWith(`/${entryLower}`) ||
+        compLower.endsWith(`:${entryLower}`) ||
+        (entry.ecosystem === 'c-cpp' && compNoLib === entryNoLib);
+
+      if (!nameMatches) continue;
+
+      const ecoMatches =
+        compEco === 'generic' ||
+        entry.ecosystem === 'generic' ||
+        compEco === entry.ecosystem ||
+        (entry.ecosystem === 'c-cpp' && (compEco === 'c-cpp' || compEco === 'generic'));
+
+      if (!ecoMatches) continue;
+
+      if (!satisfiesRange(comp.version, entry.affectedRange)) continue;
+
+      const vex =
+        vexByKey.get(`${entry.cveId.toUpperCase()}::${comp.bomRef}`) ??
+        (comp.purl ? vexByKey.get(`${entry.cveId.toUpperCase()}::${comp.purl}`) : undefined) ??
+        vexByKey.get(entry.cveId.toUpperCase());
+
+      matches.push({
+        entry,
+        componentRef: comp.bomRef,
+        componentName: comp.name,
+        componentVersion: comp.version,
+        ...(comp.purl ? { purl: comp.purl } : {}),
+        ...(vex ? { vexStatus: vex.status } : {}),
+      });
+    }
+  }
+
+  return matches;
+}
+
+export interface OpenVexDocument {
+  '@context': 'https://openvex.dev/ns/v0.2.0';
+  '@id': string;
+  author: string;
+  timestamp: string;
+  version: number;
+  tooling: string;
+  statements: Array<{
+    vulnerability: { '@id': string; name: string; description?: string };
+    timestamp: string;
+    products: Array<{
+      '@id': string;
+      subcomponents?: Array<{ '@id': string }>;
+    }>;
+    status: string;
+    justification?: string;
+    impact_statement?: string;
+    action_statement?: string;
+  }>;
+}
+
+export function generateOpenVex(
+  sbom: CanonicalSbom,
+  statements: readonly VexStatementInput[],
+  author = 'AnnexSeal Offline VEX Engine',
+  timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+): OpenVexDocument {
+  const productId =
+    sbom.rootComponent?.purl ??
+    `pkg:generic/${encodeURIComponent(sbom.rootComponent?.name ?? 'product')}@${encodeURIComponent(sbom.rootComponent?.version ?? '1.0.0')}`;
+
+  const docId = `https://annexseal.dev/openvex/${(sbom.serialNumber ?? 'doc').replace(/[^A-Za-z0-9._-]/g, '-')}`;
+
+  return {
+    '@context': 'https://openvex.dev/ns/v0.2.0',
+    '@id': docId,
+    author,
+    timestamp,
+    version: 1,
+    tooling: 'AnnexSeal/1.0.0',
+    statements: statements.map((s) => ({
+      vulnerability: {
+        '@id': `https://nvd.nist.gov/vuln/detail/${s.cveId}`,
+        name: s.cveId,
+      },
+      timestamp,
+      products: [
+        {
+          '@id': productId,
+          ...(s.purl ? { subcomponents: [{ '@id': s.purl }] } : {}),
+        },
+      ],
+      status: s.status,
+      ...(s.status === 'not_affected' && s.justification ? { justification: s.justification } : {}),
+      ...(s.impactStatement ? { impact_statement: s.impactStatement } : {}),
+      ...(s.actionStatement ? { action_statement: s.actionStatement } : {}),
+    })),
+  };
+}
+
+export function generateCsaf20Vex(
+  sbom: CanonicalSbom,
+  statements: readonly VexStatementInput[],
+  publisherName = sbom.creator?.name ?? 'Manufacturer',
+  publisherNamespace = sbom.creator?.url ?? 'https://example.eu',
+  timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+): Record<string, unknown> {
+  const productId = 'CSAFPID-ROOT';
+  const productName = sbom.rootComponent
+    ? `${sbom.rootComponent.name} ${sbom.rootComponent.version}`
+    : 'Product';
+
+  const vulnerabilities = statements.map((s) => {
+    const productStatus: Record<string, string[]> = {};
+    if (s.status === 'not_affected') productStatus.known_not_affected = [productId];
+    else if (s.status === 'fixed') productStatus.fixed = [productId];
+    else if (s.status === 'affected') productStatus.known_affected = [productId];
+    else productStatus.under_investigation = [productId];
+
+    return {
+      cve: s.cveId,
+      product_status: productStatus,
+      ...(s.status === 'not_affected' && s.justification
+        ? {
+            flags: [
+              {
+                label: s.justification,
+                product_ids: [productId],
+              },
+            ],
+          }
+        : {}),
+      ...(s.impactStatement || s.actionStatement
+        ? {
+            threats: [
+              {
+                category: 'impact',
+                details: s.impactStatement ?? s.actionStatement,
+                product_ids: [productId],
+              },
+            ],
+          }
+        : {}),
+    };
+  });
+
+  return {
+    document: {
+      category: 'csaf_vex',
+      csaf_version: '2.0',
+      title: `EU CRA VEX Advisory — ${productName}`,
+      publisher: {
+        category: 'vendor',
+        name: publisherName,
+        namespace: publisherNamespace,
+      },
+      tracking: {
+        id: `ANNEXSEAL-VEX-${timestamp.slice(0, 10).replace(/-/g, '')}`,
+        status: 'final',
+        version: '1',
+        initial_release_date: timestamp,
+        current_release_date: timestamp,
+        generator: {
+          engine: {
+            name: 'AnnexSeal',
+            version: '1.0.0',
+          },
+        },
+      },
+    },
+    product_tree: {
+      full_product_names: [
+        {
+          product_id: productId,
+          name: productName,
+          ...(sbom.rootComponent?.purl
+            ? {
+                product_identification_helper: {
+                  purl: sbom.rootComponent.purl,
+                },
+              }
+            : {}),
+        },
+      ],
+    },
+    vulnerabilities,
+  };
+}

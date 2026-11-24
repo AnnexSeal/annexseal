@@ -1,0 +1,502 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BSI_CRA_RULES, BUILTIN_KEV_INDEX } from '../../../packages/core/dist/index.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const distDir = resolve(__dirname, '../dist');
+const SITE = 'https://annexseal.dev';
+const TODAY = '2026-11-24';
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function writePage(relPath, html) {
+  const full = resolve(distDir, relPath);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, html, 'utf8');
+}
+
+function renderShell({ title, description, canonicalPath, bodyHtml, jsonLd }) {
+  const canonicalUrl = `${SITE}${canonicalPath}`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${esc(title)} | AnnexSeal</title>
+  <meta name="description" content="${esc(description)}" />
+  <link rel="canonical" href="${esc(canonicalUrl)}" />
+  <meta property="og:title" content="${esc(title)}" />
+  <meta property="og:description" content="${esc(description)}" />
+  <meta property="og:url" content="${esc(canonicalUrl)}" />
+  <meta property="og:type" content="article" />
+  ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ''}
+  <style>
+    :root { --bg:#080d19; --surface:#0f172a; --surface2:#152038; --border:#22304d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --emerald:#10b981; --red:#f87171; --amber:#f59e0b; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; line-height:1.6; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .wrap { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+    header { border-bottom:1px solid var(--border); padding:14px 20px; background:rgba(8,13,25,0.95); }
+    .nav { max-width:960px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; font-size:14px; }
+    .brand { font-weight:800; color:#fff; font-size:17px; }
+    .cta-box { background:linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.12)); border:1px solid #2b4c7e; border-radius:12px; padding:18px 20px; margin:24px 0; }
+    .btn { display:inline-block; background:#0ea5e9; color:#fff; font-weight:700; padding:9px 16px; border-radius:8px; margin-top:8px; text-decoration:none; }
+    .btn:hover { background:#0284c7; text-decoration:none; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:18px; margin:16px 0; }
+    code, pre { font-family:ui-monospace,Cascadia Code,Consolas,monospace; }
+    pre { background:#040812; border:1px solid var(--border); border-radius:8px; padding:14px; overflow-x:auto; font-size:13px; color:#cbd5e1; }
+    .pill { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; font-family:ui-monospace,monospace; margin-right:6px; }
+    .pill.error { background:rgba(239,68,68,0.18); color:var(--red); }
+    .pill.warning { background:rgba(245,158,11,0.18); color:var(--amber); }
+    .pill.auto { background:rgba(16,185,129,0.18); color:var(--emerald); }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { border:1px solid var(--border); padding:9px 10px; text-align:left; }
+    th { background:var(--surface2); }
+    h1 { font-size:clamp(24px,3.2vw,34px); line-height:1.18; color:#fff; margin:12px 0; }
+    h2 { font-size:20px; color:#fff; margin-top:28px; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a class="brand" href="/">AnnexSeal — Zero-Egress EU CRA Workbench</a>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <a href="/#workbench">Open Free Inspector</a>
+        <a href="/rules/">All 26 BSI Rules</a>
+        <a href="/guides/">CRA &amp; ENISA Guides</a>
+        <a href="/kev/">KEV &amp; VEX Playbooks</a>
+        <a href="/#pricing">Pricing</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    ${bodyHtml}
+    <div class="cta-box">
+      <strong>Fix this offline with 0 bytes uploaded to any cloud SaaS</strong>
+      <p style="margin:6px 0 10px;color:var(--muted);font-size:14px">Drop your CycloneDX or SPDX SBOM into AnnexSeal&apos;s CSP-locked browser workbench or run <code>npx annexseal heal</code> locally inside air-gapped CI/CD.</p>
+      <a class="btn" href="/#workbench">Launch Zero-Egress Auto-Healer →</a>
+    </div>
+  </main>
+</body>
+</html>`;
+}
+
+const sitemapUrls = [`${SITE}/`, `${SITE}/rules/`, `${SITE}/guides/`, `${SITE}/kev/`];
+
+// 1. Master Rules Hub + 26 Individual Rule Pages (+ short rule-ID canonical aliases)
+const ruleRows = BSI_CRA_RULES.map(
+  (r) => `<tr>
+    <td><a href="/rules/${r.slug}/"><code>${esc(r.id)}</code></a></td>
+    <td><span class="pill ${r.severity}">${esc(r.severity.toUpperCase())}</span></td>
+    <td>${esc(r.specRef)}</td>
+    <td><a href="/rules/${r.slug}/">${esc(r.title)}</a></td>
+    <td>${r.autoFixable ? '<span class="pill auto">Auto-Healable</span>' : 'VEX / Manual'}</td>
+  </tr>`,
+).join('\n');
+
+writePage(
+  'rules/index.html',
+  renderShell({
+    title: 'All 26 BSI TR-03183-2 v2.1.0 & EU CRA SBOM Validation Rules',
+    description:
+      'Complete engineering catalog of BSI TR-03183-2 v2.1.0 and EU Cyber Resilience Act (CRA) SBOM validation rules with CycloneDX 1.6 and SPDX 3.0.1 JSON paths and deterministic CLI auto-healing commands.',
+    canonicalPath: '/rules/',
+    bodyHtml: `
+      <h1>BSI TR-03183-2 v2.1.0 &amp; EU CRA Validation Rule Reference</h1>
+      <p style="color:var(--muted)">Every rule enforced offline by AnnexSeal&apos;s browser workbench, CLI, and GitHub Action — mapped to exact CycloneDX 1.6 and SPDX 3.0.1 paths.</p>
+      <table>
+        <thead><tr><th>Rule ID</th><th>Severity</th><th>Spec Section</th><th>Title</th><th>Fix Mode</th></tr></thead>
+        <tbody>${ruleRows}</tbody>
+      </table>
+    `,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: 'All 26 BSI TR-03183-2 v2.1.0 & EU CRA SBOM Validation Rules',
+      dateModified: TODAY,
+    },
+  }),
+);
+
+for (const rule of BSI_CRA_RULES) {
+  const canonicalPath = `/rules/${rule.slug}/`;
+  sitemapUrls.push(`${SITE}${canonicalPath}`);
+
+  const ruleHtml = renderShell({
+    title: `${rule.id}: ${rule.title}`,
+    description: `${rule.summary} Fix ${rule.id} (${rule.specRef}) deterministically offline in CycloneDX 1.6 and SPDX 3.0.1 with AnnexSeal.`,
+    canonicalPath,
+    bodyHtml: `
+      <div style="margin-bottom:8px">
+        <a href="/rules/">← All 26 BSI &amp; CRA Rules</a>
+      </div>
+      <div>
+        <span class="pill ${rule.severity}">${esc(rule.severity.toUpperCase())}</span>
+        ${rule.autoFixable ? '<span class="pill auto">Deterministic Auto-Heal Supported</span>' : ''}
+        <span class="pill" style="background:var(--surface2);color:#cbd5e1">${esc(rule.specRef)}</span>
+      </div>
+      <h1><code>${esc(rule.id)}</code> — ${esc(rule.title)}</h1>
+      <div class="card">
+        <h2 style="margin-top:0">Why This Fails EU CRA / BSI Audits</h2>
+        <p>${esc(rule.summary)}</p>
+        <h2>Schema Field Locations</h2>
+        <table>
+          <tr><th>Standard</th><th>Target Path</th></tr>
+          <tr><td>CycloneDX 1.6 JSON</td><td><code>${esc(rule.cyclonedxPath)}</code></td></tr>
+          <tr><td>SPDX 3.0.1 JSON-LD</td><td><code>${esc(rule.spdx3Path)}</code></td></tr>
+        </table>
+        <h2>Deterministic Remediation</h2>
+        <p>${esc(rule.remediation)}</p>
+        <h2>Fix Offline in 1 Command (Zero Uploads)</h2>
+        <pre>npx annexseal validate sbom.json --fail-on-error
+npx annexseal heal sbom.json --lockfile package-lock.json --supplier "Your Corp GmbH" --email psirt@example.eu -o sbom-bsi-1.6.json</pre>
+      </div>
+    `,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: `${rule.id}: ${rule.title}`,
+      description: rule.summary,
+      dateModified: TODAY,
+    },
+  });
+
+  writePage(`rules/${rule.slug}/index.html`, ruleHtml);
+  // Also serve short /rules/bsi-comp-010/ URL with canonical pointing to full slug
+  writePage(`rules/${rule.id.toLowerCase()}/index.html`, ruleHtml);
+}
+
+// 2. 14 Deep Programmatic Technical Guides
+const GUIDES = [
+  {
+    slug: 'bsi-tr-03183-2-v2-1-0-checklist',
+    title: 'BSI TR-03183-2 v2.1.0 SBOM Compliance Checklist (CycloneDX 1.6 & SPDX 3.0.1)',
+    description:
+      'Complete field-by-field engineering checklist for BSI TR-03183-2 v2.1.0: mandatory SHA-512 digests, bsi:component:filename, deployable distribution URIs, and recursive dependency graphs.',
+    h2: 'What Changed in BSI TR-03183-2 v2.1.0',
+    bullets: [
+      'Minimum supported schemas tightened to CycloneDX >= 1.6 and SPDX >= 3.0.1 (SPDX 2.3 and CycloneDX 1.4/1.5 fail).',
+      'Mandatory SHA-512 hash value of the deployable component (SHA-256 alone no longer passes strict v2.1.0 checks).',
+      'Mandatory actual deployed filename (bsi:component:filename) plus executable, archive, and structured classification properties.',
+      'Elevated deployable distribution URI and original declared license identifiers to mandatory checks.',
+      'Recursive dependency graph required through the scope of delivery down to the first external component.',
+    ],
+    cli: 'npx annexseal validate sbom.json --profile bsi-tr-03183-2-v2.1 --format sarif -o bsi.sarif',
+  },
+  {
+    slug: 'cyclonedx-1-4-1-5-to-1-6-upgrade',
+    title: 'Upgrade CycloneDX 1.4 / 1.5 SBOMs to Strict BSI v2.1.0 CycloneDX 1.6 Offline',
+    description:
+      'How to upgrade legacy Syft, Trivy, or cdxgen CycloneDX 1.4 and 1.5 SBOMs to CycloneDX 1.6 without uploading proprietary component inventories to cloud platforms.',
+    h2: 'Breaking Schema Differences Between CycloneDX 1.4/1.5 and 1.6',
+    bullets: [
+      'Replaces deprecated metadata.tools legacy array with CycloneDX 1.6 metadata.tools.components[].',
+      'Enforces valid urn:uuid:<v4> serialNumber and UTC RFC 3339 timestamps.',
+      'Normalizes free-text licenses (e.g. "Apache 2.0", "MIT License") into strict SPDX IDs.',
+      'Disambiguates colliding bom-ref IDs and prunes orphaned dependencies[].dependsOn targets.',
+    ],
+    cli: 'npx annexseal heal legacy-1.4.json --to cyclonedx-1.6 --lockfile package-lock.json -o healed-1.6.json',
+  },
+  {
+    slug: 'spdx-2-3-to-spdx-3-0-1-migration',
+    title: 'Migrate Deprecated SPDX 2.3 JSON to SPDX 3.0.1 JSON-LD for EU CRA',
+    description:
+      'BSI TR-03183-2 v2.1.0 deprecates SPDX 2.x. Convert Yocto, Buildroot, and legacy SPDX 2.3 JSON documents into valid SPDX 3.0.1 JSON-LD @graph bundles offline.',
+    h2: 'SPDX 2.3 to SPDX 3.0.1 JSON-LD Mapping',
+    bullets: [
+      'Wraps document entities inside @context (spdx-context.jsonld) and @graph.',
+      'Maps packages[] to software_Package nodes with software_packageVersion, software_packageUrl, and verifiedUsing SHA-512 Hash nodes.',
+      'Converts licenseDeclared strings into simplelicensing_LicenseExpression nodes linked via hasDeclaredLicense Relationship edges.',
+      'Maps DEPENDS_ON relationships into SPDX 3.0.1 Relationship nodes anchored to SpdxDocument.rootElement.',
+    ],
+    cli: 'npx annexseal heal legacy-spdx-2.3.json --to spdx-3.0.1 -o sbom-spdx-3.0.1.jsonld',
+  },
+  {
+    slug: 'cyclonedx-1-6-to-spdx-3-0-1-converter',
+    title: 'Lossless Bidirectional CycloneDX 1.6 ↔ SPDX 3.0.1 Converter (Air-Gapped)',
+    description:
+      'Convert enterprise SBOMs deterministically between CycloneDX 1.6 JSON and SPDX 3.0.1 JSON-LD while preserving PURLs, SHA-512 hashes, suppliers, and BSI properties.',
+    h2: 'Why Enterprise OEMs Need Dual-Format SBOM Delivery',
+    bullets: [
+      'Security pipelines prefer CycloneDX 1.6 for VEX integration; European automotive and industrial buyers frequently mandate SPDX 3.0.1 JSON-LD.',
+      'AnnexSeal parses both into one canonical graph and emits both formats simultaneously inside every signed 10-year Annex VII archive.',
+    ],
+    cli: 'npx annexseal convert sbom-1.6.json --to spdx-3.0.1 -o sbom-3.0.1.jsonld',
+  },
+  {
+    slug: 'bsi-sha512-hash-from-package-lock',
+    title: 'Populate Mandatory BSI TR-03183-2 SHA-512 Hashes From package-lock.json',
+    description:
+      'Decode real npm SRI sha512-... integrity fields directly from package-lock.json into 128-character hex SHA-512 CycloneDX 1.6 / SPDX 3.0.1 component hashes offline.',
+    h2: 'Zero-Network Real SHA-512 Enrichment',
+    bullets: [
+      'Standard npm package-lock.json (v2 & v3) already embeds verified base64 SRI sha512-... hashes for every installed tarball.',
+      'AnnexSeal decodes each base64 digest into exact 128-char hex SHA-512 and pairs it with the resolved distribution tarball URI and filename.',
+      'For native binaries, C/C++ firmware, and JARs, pass --artifacts-dir ./dist to hash actual build artifacts with SHA-512 locally.',
+    ],
+    cli: 'npx annexseal heal sbom.json --lockfile package-lock.json --artifacts-dir ./dist -o sbom-bsi.json',
+  },
+  {
+    slug: 'eu-cra-annex-vii-technical-file',
+    title: 'EU CRA Annex VII Technical Documentation: 8 Mandatory Sections & 10-Year Seal',
+    description:
+      'Complete engineering guide to compiling and cryptographically sealing the 10-year EU Cyber Resilience Act Annex VII Technical Documentation archive before Dec 11, 2027.',
+    h2: 'All 8 Statutory Annex VII Contents',
+    bullets: [
+      '§1 General product description, intended purpose, software/firmware versions, and Annex II user instructions.',
+      '§2 Design, production, and Coordinated Vulnerability Disclosure (CVD) + secure update processes.',
+      '§3 Cybersecurity risk assessment under Art. 13(2) mapped to Annex I Part I.',
+      '§4 Support period rationale (minimum 5 years / 60 months under Art. 13(8)).',
+      '§5 Applied harmonised standards and technical specifications (BSI TR-03183-2 v2.1.0).',
+      '§6 Automated conformity test reports (JSON, SARIF 2.1.0, and Auditor HTML/PDF).',
+      '§7 Formal EU Declaration of Conformity (CRA Annex V).',
+      '§8 Machine-readable SBOM (CycloneDX 1.6 + SPDX 3.0.1) + VEX statements sealed with Ed25519 MANIFEST.sig for 10-year tamper-evident retention.',
+    ],
+    cli: 'npx annexseal pack sbom.json --manufacturer "Your Corp GmbH" --address "Berlin, DE" --email psirt@example.eu -o annex-vii.zip',
+  },
+  {
+    slug: 'enisa-srp-24h-early-warning-guide',
+    title: 'ENISA CRA Single Reporting Platform (SRP) 24-Hour Early Warning Guide (No API)',
+    description:
+      'ENISA SRP (portal.cra-srp.enisa.europa.eu) launched Sep 11, 2026 with manual EU Login web forms only. Prepare copy-paste 24-hour Early Warning dossiers directly from your SBOM.',
+    h2: 'Surviving the 24-Hour Clock Without a Submission API',
+    bullets: [
+      'Article 14(2)(a) requires submitting an Early Warning within 24 hours of awareness of an actively exploited vulnerability.',
+      'Because ENISA SRP currently provides no REST/CSAF upload API, PSIRT teams must copy structured data into the EU Login MFA portal manually.',
+      'AnnexSeal computes exact UTC statutory deadlines and pre-fills all SRP header, product, CVE, PURL, and CSIRT routing fields offline.',
+    ],
+    cli: 'npx annexseal enisa-dossier --stage 24h-early-warning --manufacturer "Your Corp" --product gateway --version 2.4.1 --cve CVE-2024-3094 -o enisa-24h.md',
+  },
+  {
+    slug: 'enisa-srp-72h-14d-reporting-workflow',
+    title: 'ENISA SRP 72-Hour Notification & 14-Day Final Report Workflow',
+    description:
+      'Map CVSS severity, exploitation indicators, user mitigation guidance, and patch release timestamps across Stage 2 (72h) and Stage 3 (14d) CRA Art. 14 filings.',
+    h2: 'Multi-Stage CRA Art. 14 Escalation Cadence',
+    bullets: [
+      'Stage 1 (24h): Establish awareness timestamp, affected Member States, and coordinator CSIRT routing.',
+      'Stage 2 (72h): Add CVSS severity score, affected SBOM component PURLs, and initial technical exploitation assessment.',
+      'Stage 3 (14d post-patch / 1mo post-incident): Deliver root-cause analysis, patch distribution URL, and corrective action closure.',
+    ],
+    cli: 'npx annexseal enisa-dossier --stage 72h-notification --manufacturer "Your Corp" --product gateway --version 2.4.1 --cve CVE-2024-3094 -o enisa-72h.md',
+  },
+  {
+    slug: 'air-gapped-openvex-csaf-2-0-triage',
+    title: 'Air-Gapped OpenVEX v0.2.0 & CSAF 2.0 VEX Triage for Embedded & OT OEMs',
+    description:
+      'Document why flagged CISA KEV or critical CVEs are not reachable in shipped firmware using deterministic OpenVEX v0.2.0 and CSAF 2.0 VEX files with zero cloud SaaS exposure.',
+    h2: 'Proving Non-Exploitability to EU Market Surveillance',
+    bullets: [
+      'Eliminates false-positive CI/CD build blocks with standard VEX justifications (vulnerable_code_not_in_execute_path, component_not_present, inline_mitigations_already_exist).',
+      'Runs against an offline CISA KEV + curated OSV index (extendable via --kev-db) with zero outbound network queries.',
+    ],
+    cli: 'npx annexseal vex sbom.json --format openvex -o vex-openvex.json',
+  },
+  {
+    slug: 'cra-sbom-github-actions-ci-gate',
+    title: 'Enforce BSI TR-03183-2 v2.1.0 & SARIF Code Scanning Gates in GitHub Actions',
+    description:
+      'Drop-in GitHub Action workflow to fail non-compliant PRs, upload SARIF 2.1.0 findings to GitHub Security, auto-heal release SBOMs, and archive signed Annex VII ZIPs.',
+    h2: 'Zero-Egress CI/CD Integration',
+    bullets: [
+      'Runs completely inside your GitHub Runner using offline Ed25519 license verification.',
+      'Outputs SARIF 2.1.0 directly compatible with github/codeql-action/upload-sarif@v3.',
+      'Publishes tamper-evident 10-year Annex VII release bundles on every tagged release.',
+    ],
+    cli: 'npx annexseal validate dist/sbom.json --format sarif -o annexseal.sarif --fail-on-error',
+  },
+  {
+    slug: 'yocto-buildroot-firmware-cra-sbom',
+    title: 'Fix Yocto & Buildroot Embedded Linux SBOMs for EU CRA & BSI v2.1.0',
+    description:
+      'Remediate Yocto Project SPDX 2.3 and Buildroot CycloneDX exports missing SHA-512 digests, supplier URLs, and BusyBox/OpenSSL/zlib VEX justifications.',
+    h2: 'Bridging Embedded Firmware Builds to CRA Compliance',
+    bullets: [
+      'Auto-upgrades Yocto SPDX 2.3 exports to SPDX 3.0.1 JSON-LD or CycloneDX 1.6.',
+      'Hashes local rootfs/binary outputs via --artifacts-dir to satisfy BSI §5.3.2 SHA-512.',
+      'Flags embedded C/C++ KEVs (BusyBox, OpenSSL, zlib, curl, expat, xz, glibc, OpenSSH) completely offline.',
+    ],
+    cli: 'npx annexseal heal yocto-spdx-2.3.json --to spdx-3.0.1 --artifacts-dir ./deploy/images -o firmware-spdx-3.0.1.jsonld',
+  },
+  {
+    slug: 'rust-cargo-lock-eu-cra-sbom',
+    title: 'Enrich Rust Cargo.lock SBOMs for BSI TR-03183-2 v2.1.0 & EU CRA',
+    description:
+      'Extract exact crate versions, crates.io download URIs, and pkg:cargo/ PURLs from Cargo.lock to heal Rust SBOMs offline.',
+    h2: 'Deterministic Rust Supply-Chain Enrichment',
+    bullets: [
+      'Parses Cargo.lock [[package]] blocks deterministically without invoking cargo or touching crates.io.',
+      'Synthesizes canonical pkg:cargo/<name>@<version> PURLs, .crate filenames, and crates.io distribution URIs.',
+    ],
+    cli: 'npx annexseal heal rust-sbom.json --lockfile Cargo.lock -o rust-bsi-1.6.json',
+  },
+  {
+    slug: 'golang-go-sum-eu-cra-sbom',
+    title: 'Enrich Go Module (go.sum) SBOMs for EU CRA & BSI TR-03183-2 v2.1.0',
+    description:
+      'Cross-reference go.sum modules against CycloneDX or SPDX SBOMs to populate proxy.golang.org distribution URIs, PURLs, and flag Go KEVs like HTTP/2 Rapid Reset.',
+    h2: 'Air-Gapped Go Compliance Pipelines',
+    bullets: [
+      'Parses go.sum entries into pkg:golang/<module>@v<version> and proxy.golang.org download locators.',
+      'Detects high-impact Go CVEs (CVE-2023-44487 golang.org/x/net, CVE-2024-45337 golang.org/x/crypto) offline.',
+    ],
+    cli: 'npx annexseal heal go-sbom.json --lockfile go.sum -o go-bsi-1.6.json',
+  },
+  {
+    slug: 'python-requirements-maven-pom-cra-sbom',
+    title: 'Enrich Python (requirements.txt) & Java (pom.xml) SBOMs for BSI v2.1.0',
+    description:
+      'Extract pip --hash=sha512 digests and Maven Central JAR coordinates from requirements.txt and pom.xml to auto-heal Python & JVM SBOMs offline.',
+    h2: 'Multi-Ecosystem Lockfile SHA-512 & URI Recovery',
+    bullets: [
+      'Extracts native --hash=sha512:... lines directly from hashed requirements.txt files.',
+      'Resolves Maven groupId:artifactId:version coordinates into canonical pkg:maven/ PURLs and repo1.maven.org JAR URIs.',
+    ],
+    cli: 'npx annexseal heal app-sbom.json --lockfile requirements.txt -o app-bsi-1.6.json',
+  },
+];
+
+const guideLinks = GUIDES.map(
+  (g) => `<li><a href="/guides/${g.slug}/"><strong>${esc(g.title)}</strong></a><br/><span style="color:var(--muted);font-size:13px">${esc(g.description)}</span></li>`,
+).join('\n');
+
+writePage(
+  'guides/index.html',
+  renderShell({
+    title: 'EU CRA, BSI TR-03183-2 v2.1.0 & ENISA SRP Engineering Guides',
+    description:
+      'Practical air-gapped DevSecOps guides for EU Cyber Resilience Act SBOM auto-healing, SPDX 3.0.1 conversion, ENISA SRP 24h/72h/14d reporting, and 10-year Annex VII sealing.',
+    canonicalPath: '/guides/',
+    bodyHtml: `<h1>EU CRA &amp; BSI TR-03183-2 v2.1.0 Engineering Guides</h1><ul style="line-height:1.9">${guideLinks}</ul>`,
+  }),
+);
+
+for (const g of GUIDES) {
+  const canonicalPath = `/guides/${g.slug}/`;
+  sitemapUrls.push(`${SITE}${canonicalPath}`);
+  writePage(
+    `guides/${g.slug}/index.html`,
+    renderShell({
+      title: g.title,
+      description: g.description,
+      canonicalPath,
+      bodyHtml: `
+        <div><a href="/guides/">← All CRA Engineering Guides</a></div>
+        <h1>${esc(g.title)}</h1>
+        <p style="color:var(--muted)">${esc(g.description)}</p>
+        <div class="card">
+          <h2 style="margin-top:0">${esc(g.h2)}</h2>
+          <ul>${g.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
+          <h2>Air-Gapped CLI Command</h2>
+          <pre>${esc(g.cli)}</pre>
+        </div>
+      `,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'TechArticle',
+        headline: g.title,
+        description: g.description,
+        dateModified: TODAY,
+      },
+    }),
+  );
+}
+
+// 3. Offline CISA KEV & Critical CVE Triage Playbooks (all 28 built-in CVEs!)
+const kevRows = BUILTIN_KEV_INDEX.map(
+  (k) => `<tr>
+    <td><a href="/kev/${k.cveId.toLowerCase()}/"><code>${esc(k.cveId)}</code></a></td>
+    <td><code>${esc(k.packageName)}</code> (${esc(k.ecosystem)})</td>
+    <td>${esc(k.affectedRange)}</td>
+    <td><strong>${k.cvss}</strong> ${k.cisaKev ? '<span class="pill error">CISA KEV</span>' : ''}</td>
+    <td>${esc(k.recommendedAction)}</td>
+  </tr>`,
+).join('\n');
+
+writePage(
+  'kev/index.html',
+  renderShell({
+    title: 'EU CRA Art. 14 Offline CISA KEV & Critical CVE VEX Playbooks',
+    description:
+      'Air-gapped vulnerability triage playbooks for EU Cyber Resilience Act Article 14: generate OpenVEX, CSAF 2.0, and ENISA SRP 24-hour Early Warnings for high-impact CVEs.',
+    canonicalPath: '/kev/',
+    bodyHtml: `
+      <h1>Offline CISA KEV &amp; Critical CVE — EU CRA VEX Playbooks</h1>
+      <p style="color:var(--muted)">Every vulnerability below is matched 100% offline inside AnnexSeal with zero network calls.</p>
+      <table>
+        <thead><tr><th>CVE</th><th>Package</th><th>Affected Range</th><th>CVSS</th><th>Recommended Action</th></tr></thead>
+        <tbody>${kevRows}</tbody>
+      </table>
+    `,
+  }),
+);
+
+for (const k of BUILTIN_KEV_INDEX) {
+  const slug = k.cveId.toLowerCase();
+  const canonicalPath = `/kev/${slug}/`;
+  sitemapUrls.push(`${SITE}${canonicalPath}`);
+  writePage(
+    `kev/${slug}/index.html`,
+    renderShell({
+      title: `${k.cveId} (${k.packageName}) — EU CRA Art. 14 VEX & ENISA SRP Playbook`,
+      description: `Check SBOMs offline for ${k.cveId} affecting ${k.packageName} (${k.affectedRange}), generate OpenVEX/CSAF 2.0 justification, or build an ENISA SRP 24h Early Warning.`,
+      canonicalPath,
+      bodyHtml: `
+        <div><a href="/kev/">← All KEV &amp; CVE Playbooks</a></div>
+        <div>
+          <span class="pill error">CVSS ${k.cvss} (${esc(k.severity)})</span>
+          ${k.cisaKev ? '<span class="pill error">CISA KEV — Actively Exploited</span>' : ''}
+          <span class="pill auto">Offline Detection Built-In</span>
+        </div>
+        <h1><code>${esc(k.cveId)}</code> in <code>${esc(k.packageName)}</code> — EU CRA Triage</h1>
+        <div class="card">
+          <h2 style="margin-top:0">Vulnerability Summary</h2>
+          <p>${esc(k.summary)}</p>
+          <table>
+            <tr><th>Ecosystem</th><td><code>${esc(k.ecosystem)}</code></td></tr>
+            <tr><th>Affected Versions</th><td><code>${esc(k.affectedRange)}</code></td></tr>
+            <tr><th>Fixed Version</th><td><code>${esc(k.fixedVersion ?? 'See vendor advisory')}</code></td></tr>
+            <tr><th>Recommended Action</th><td>${esc(k.recommendedAction)}</td></tr>
+          </table>
+          <h2>Offline Detection, VEX Triage &amp; ENISA 24h Filing</h2>
+          <pre>npx annexseal validate sbom.json --fail-on-error
+npx annexseal vex sbom.json --format openvex -o ${esc(slug)}-vex.json
+npx annexseal enisa-dossier --stage 24h-early-warning --cve ${esc(k.cveId)} -o enisa-${esc(slug)}-24h.md</pre>
+        </div>
+      `,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'TechArticle',
+        headline: `${k.cveId} (${k.packageName}) EU CRA VEX & ENISA Playbook`,
+        description: k.summary,
+        dateModified: TODAY,
+      },
+    }),
+  );
+}
+
+// 4. Write sitemap.xml
+const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapUrls
+  .map(
+    (u) => `  <url>
+    <loc>${u}</loc>
+    <lastmod>${TODAY}</lastmod>
+    <changefreq>weekly</changefreq>
+  </url>`,
+  )
+  .join('\n')}
+</urlset>
+`;
+
+writePage('sitemap.xml', sitemapXml);
+console.log(`AnnexSeal SEO Generator: wrote ${sitemapUrls.length} canonical URLs + sitemap.xml into ${distDir}`);

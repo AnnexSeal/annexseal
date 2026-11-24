@@ -1,0 +1,48 @@
+name: Weekly Offline CISA KEV Snapshot Refresh
+
+on:
+  schedule:
+    - cron: '0 4 * * 1' # Every Monday 04:00 UTC
+  workflow_dispatch:
+
+jobs:
+  refresh-kev:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch CISA KEV catalog and write compact offline snapshot
+        run: |
+          node -e '
+            const res = await fetch("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json");
+            if (!res.ok) throw new Error("Failed to fetch CISA KEV: " + res.status);
+            const data = await res.json();
+            const compact = {
+              catalogVersion: data.catalogVersion,
+              dateReleased: data.dateReleased,
+              count: data.count,
+              cves: data.vulnerabilities.map(v => ({
+                cveId: v.cveID,
+                vendorProject: v.vendorProject,
+                product: v.product,
+                dateAdded: v.dateAdded,
+                dueDate: v.dueDate,
+                shortDescription: v.shortDescription,
+                requiredAction: v.requiredAction
+              }))
+            };
+            const fs = await import("node:fs");
+            fs.mkdirSync("fixtures/kev-snapshots", { recursive: true });
+            fs.writeFileSync("fixtures/kev-snapshots/cisa-kev-latest.json", JSON.stringify(compact, null, 2));
+            console.log("Updated offline CISA KEV snapshot:", compact.catalogVersion, compact.count, "entries");
+          '
+      - name: Commit updated snapshot if changed
+        run: |
+          git config user.name "AnnexSeal Bot"
+          git config user.email "dev@annexseal.dev"
+          git add fixtures/kev-snapshots/cisa-kev-latest.json
+          git diff --cached --quiet || (git commit -m "chore(kev): refresh weekly offline CISA KEV snapshot" && git push)
