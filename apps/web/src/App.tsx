@@ -1498,10 +1498,12 @@ npx annexseal verify release-annex-vii.zip`}</div>
             100% client-side execution. Zero analytics, zero cookies, zero server uploads.
           </div>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-            <a href="/rules/">All 26 BSI &amp; CRA Rules</a>
-            <a href="/guides/bsi-tr-03183-2-v2-1-0-checklist/">BSI v2.1.0 Checklist</a>
-            <a href="/guides/enisa-srp-24h-early-warning-guide/">ENISA SRP 24h Guide</a>
+            <a href="/rules/">BSI Rules</a>
             <a href="/guides/eu-cra-annex-vii-technical-file/">Annex VII Guide</a>
+            <a href="/claim/">Claim License Key</a>
+            <a href="/terms/">Terms of Service</a>
+            <a href="/privacy/">Privacy Policy</a>
+            <a href="/refund/">Refund Policy</a>
             <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>
           </div>
         </div>

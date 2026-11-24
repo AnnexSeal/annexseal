@@ -142,10 +142,24 @@ function jsonResponse(body: unknown, status = 200, corsOrigin = '*'): Response {
   });
 }
 
+function resolveCorsOrigin(request: Request, env: Env): string {
+  const reqOrigin = request.headers.get('origin') ?? '';
+  const allowed = new Set(
+    [
+      'https://annexseal.dev',
+      'https://www.annexseal.dev',
+      'https://annexseal.pages.dev',
+      ...(env.CORS_ORIGIN ? env.CORS_ORIGIN.split(',').map((s) => s.trim()) : []),
+    ].filter(Boolean),
+  );
+  if (reqOrigin && allowed.has(reqOrigin)) return reqOrigin;
+  return env.CORS_ORIGIN ?? 'https://annexseal.dev';
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const cors = env.CORS_ORIGIN ?? 'https://annexseal.dev';
+    const cors = resolveCorsOrigin(request, env);
 
     if (request.method === 'OPTIONS') {
       return new Response(null, {

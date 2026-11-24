@@ -22,7 +22,7 @@ function writePage(relPath, html) {
   writeFileSync(full, html, 'utf8');
 }
 
-function renderShell({ title, description, canonicalPath, bodyHtml, jsonLd }) {
+function renderShell({ title, description, canonicalPath, bodyHtml, jsonLd, hideCta = false }) {
   const canonicalUrl = `${SITE}${canonicalPath}`;
   return `<!doctype html>
 <html lang="en">
@@ -79,11 +79,25 @@ function renderShell({ title, description, canonicalPath, bodyHtml, jsonLd }) {
   </header>
   <main class="wrap">
     ${bodyHtml}
-    <div class="cta-box">
+    ${
+      hideCta
+        ? ''
+        : `<div class="cta-box">
       <strong>Fix this offline with 0 bytes uploaded to any cloud SaaS</strong>
       <p style="margin:6px 0 10px;color:var(--muted);font-size:14px">Drop your CycloneDX or SPDX SBOM into AnnexSeal&apos;s CSP-locked browser workbench or run <code>npx annexseal heal</code> locally inside air-gapped CI/CD.</p>
       <a class="btn" href="/#workbench">Launch Zero-Egress Auto-Healer →</a>
-    </div>
+    </div>`
+    }
+    <footer style="margin-top:36px;padding-top:18px;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)">
+      <span>AnnexSeal — Zero-Egress EU CRA &amp; BSI TR-03183-2 v2.1.0 Workbench</span>
+      <span style="display:flex;gap:14px;flex-wrap:wrap">
+        <a href="/claim/">Claim License</a>
+        <a href="/terms/">Terms</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/refund/">Refunds</a>
+        <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>
+      </span>
+    </footer>
   </main>
 </body>
 </html>`;
@@ -483,7 +497,206 @@ npx annexseal enisa-dossier --stage 24h-early-warning --cve ${esc(k.cveId)} -o e
   );
 }
 
-// 4. Write sitemap.xml
+// 4. Legal & Post-Checkout Pages (Required for Dodo Payments MoR Review + Buyer Key Recovery)
+const LEGAL_PAGES = [
+  {
+    slug: 'terms',
+    title: 'Terms of Service',
+    description:
+      'AnnexSeal Terms of Service governing Free Inspector, Team Pro, and Org Air-Gapped offline software licenses, Merchant of Record billing, and compliance disclaimers.',
+    bodyHtml: `
+      <h1>Terms of Service</h1>
+      <p style="color:var(--muted)">Effective Date: November 24, 2026 • Product: <strong>AnnexSeal</strong></p>
+      <div class="card">
+        <h2 style="margin-top:0">1. Software License Grant</h2>
+        <p>AnnexSeal provides deterministic, offline software tooling (browser-local Web Worker workbench, npm/Node CLI, and GitHub Action) for Software Bill of Materials (SBOM) inspection, auto-healing, VEX triage, ENISA SRP dossier preparation, and EU Cyber Resilience Act (CRA) Annex VII packaging.</p>
+        <ul>
+          <li><strong>Free Inspector Tier ($0):</strong> Licensed for unlimited commercial and non-commercial local SBOM validation, SARIF export, and Annex VII archive signature verification.</li>
+          <li><strong>Team Pro ($49/mo or $399/yr):</strong> Grants a non-exclusive, non-transferable license for one engineering organization to use Pro auto-healing, conversion, VEX export, ENISA dossier generation, and Annex VII packaging across unlimited internal repositories and products during the active subscription term.</li>
+          <li><strong>Org Air-Gapped ($799/yr):</strong> Grants organization-wide CI/CD runner rights, custom Ed25519 signing keys, custom offline vulnerability feeds, and multi-client consultancy packaging rights during the active subscription term.</li>
+        </ul>
+
+        <h2>2. Merchant of Record Billing &amp; Taxes</h2>
+        <p>All paid orders, subscriptions, global VAT/GST/sales tax collection, EU B2B reverse-charge invoices, and payment processing are handled by our Merchant of Record, <strong>Dodo Payments</strong>. Upon successful payment, an offline cryptographic <code>Ed25519</code> license key (<code>ANX1.&lt;payload&gt;.&lt;sig&gt;</code>) is generated for your order.</p>
+
+        <h2>3. Compliance &amp; Legal Disclaimer</h2>
+        <p>AnnexSeal is an engineering automation tool designed to assist manufacturers with Regulation (EU) 2024/2847 (Cyber Resilience Act) and BSI TR-03183-2 v2.1.0 technical workflows. <strong>AnnexSeal does not constitute legal advice, regulatory certification, or a Notified Body conformity assessment.</strong> Manufacturers remain solely responsible for reviewing generated SBOMs, VEX justifications, EU Declarations of Conformity, and ENISA SRP filings before statutory submission.</p>
+
+        <h2>4. Restrictions &amp; Acceptable Use</h2>
+        <p>You may not redistribute, resell, share publicly, or attempt to forge paid offline license keys outside your licensed organization.</p>
+
+        <h2>5. Limitation of Liability</h2>
+        <p>The software is provided &ldquo;as is&rdquo; without warranties of merchantability or fitness for a particular purpose. To the maximum extent permitted by applicable law, total aggregate liability for any claim arising out of or relating to AnnexSeal shall not exceed the subscription fees paid by you in the twelve (12) months preceding the claim.</p>
+
+        <h2>6. Contact</h2>
+        <p>Questions about these Terms or enterprise licensing: <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>.</p>
+      </div>
+    `,
+  },
+  {
+    slug: 'privacy',
+    title: 'Privacy Policy (Zero-Egress Guarantee)',
+    description:
+      'AnnexSeal Privacy Policy: zero customer SBOM/code uploads enforced by Content-Security-Policy connect-src none, zero analytics/cookies, and minimal Merchant of Record billing metadata.',
+    bodyHtml: `
+      <h1>Privacy Policy &amp; Zero-Egress Architecture</h1>
+      <p style="color:var(--muted)">Effective Date: November 24, 2026 • Contact: <a href="mailto:support@annexseal.dev">support@annexseal.dev</a></p>
+      <div class="card">
+        <h2 style="margin-top:0">1. Zero-Egress Processing of Your SBOMs &amp; Lockfiles</h2>
+        <p><strong>0 bytes of your SBOMs, lockfiles, VEX files, source code, or Annex VII bundles ever leave your machine.</strong></p>
+        <ul>
+          <li>The AnnexSeal web workbench runs 100% client-side inside an isolated browser Web Worker.</li>
+          <li>Our Cloudflare Pages edge headers enforce <code>Content-Security-Policy: connect-src 'none'</code> across the entire workbench, making outbound network transmission technically impossible inside the browser.</li>
+          <li>The <code>annexseal</code> CLI and GitHub Action verify <code>Ed25519</code> license keys completely offline with zero telemetry, zero phone-home checks, and zero analytics.</li>
+          <li>We set <strong>zero advertising cookies, zero third-party trackers, and zero analytics scripts</strong>.</li>
+        </ul>
+
+        <h2>2. Minimal Billing &amp; License Fulfillment Data</h2>
+        <p>When you purchase a paid Pro or Org license:</p>
+        <ul>
+          <li>Payment card, VAT ID, billing address, and tax invoicing data are collected and processed exclusively by our Merchant of Record, <strong>Dodo Payments</strong>, under Dodo Payments&apos; privacy policy. We never see or store your card numbers.</li>
+          <li>Our license-issuance Cloudflare Worker receives only your order/subscription ID, customer email, customer/organization name, and purchased tier from Dodo&apos;s verified webhook to mint and store your offline <code>ANX1...</code> license key so you can retrieve it at <a href="/claim/">/claim/</a>.</li>
+        </ul>
+
+        <h2>3. Data Retention &amp; GDPR Rights</h2>
+        <p>License issuance records (order ID, email, and key metadata) are retained strictly for customer support, license recovery, and statutory tax recordkeeping. We never sell, rent, or share personal data with third parties. To request access, correction, or erasure of your license lookup record under GDPR/applicable privacy law, email <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>.</p>
+      </div>
+    `,
+  },
+  {
+    slug: 'refund',
+    title: 'Refund & Cancellation Policy',
+    description:
+      'AnnexSeal 14-day refund policy and anytime subscription cancellation policy processed via Dodo Payments Merchant of Record.',
+    bodyHtml: `
+      <h1>Refund &amp; Cancellation Policy</h1>
+      <p style="color:var(--muted)">Effective Date: November 24, 2026 • Support: <a href="mailto:support@annexseal.dev">support@annexseal.dev</a></p>
+      <div class="card">
+        <h2 style="margin-top:0">1. Try Before You Buy (Free Tier + Live Preview)</h2>
+        <p>AnnexSeal offers an unlimited <strong>Free Inspector Tier</strong> plus live interactive previews of Auto-Heal diffs, Annex VII manifests, and ENISA SRP dossiers in the browser workbench (and <code>--demo</code> in the CLI) so you can verify compatibility with your SBOMs before purchasing.</p>
+
+        <h2>2. 14-Day Refund Window</h2>
+        <p>If AnnexSeal fails to function as documented on your valid CycloneDX or SPDX SBOMs, or if you purchased by mistake and are not satisfied, email <a href="mailto:support@annexseal.dev">support@annexseal.dev</a> within <strong>14 calendar days</strong> of your initial purchase with your Dodo Payments Order / Payment ID. Approved refunds are processed back to your original payment method via our Merchant of Record (Dodo Payments) within 5&ndash;10 business days.</p>
+
+        <h2>3. Anytime Subscription Cancellation</h2>
+        <p>You may cancel a monthly or annual subscription at any time before your next renewal date using the self-serve billing link in your Dodo Payments receipt email, or by emailing <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>. Cancellation immediately stops future renewals while your existing offline license key remains valid through the end of the current paid period.</p>
+
+        <h2>4. Need Help First?</h2>
+        <p>If you encounter a schema edge case, billing question, or VAT invoice request, contact <a href="mailto:support@annexseal.dev">support@annexseal.dev</a> — we respond within 1 business day.</p>
+      </div>
+    `,
+  },
+];
+
+for (const page of LEGAL_PAGES) {
+  const canonicalPath = `/${page.slug}/`;
+  sitemapUrls.push(`${SITE}${canonicalPath}`);
+  writePage(
+    `${page.slug}/index.html`,
+    renderShell({
+      title: page.title,
+      description: page.description,
+      canonicalPath,
+      bodyHtml: page.bodyHtml,
+      hideCta: true,
+    }),
+  );
+}
+
+// 5. Post-Checkout Offline License Key Claim Page (/claim/)
+sitemapUrls.push(`${SITE}/claim/`);
+writePage(
+  'claim/index.html',
+  renderShell({
+    title: 'Claim Your Offline Ed25519 License Key',
+    description:
+      'Retrieve your AnnexSeal offline Ed25519 license key (ANX1) using your Dodo Payments Order/Payment ID and checkout email.',
+    canonicalPath: '/claim/',
+    hideCta: true,
+    bodyHtml: `
+      <h1>Claim Your Offline Ed25519 License Key</h1>
+      <p style="color:var(--muted)">Enter the <strong>Order / Payment ID</strong> and <strong>email address</strong> from your Dodo Payments receipt to retrieve your air-gapped <code>ANX1.&lt;payload&gt;.&lt;sig&gt;</code> key.</p>
+      <div class="card">
+        <form id="claimForm" style="display:grid;gap:12px;max-width:560px">
+          <div>
+            <label for="orderId" style="display:block;font-size:13px;color:var(--muted);margin-bottom:4px">Dodo Payment / Subscription ID</label>
+            <input id="orderId" required placeholder="pay_... or sub_..." style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:#050912;color:#fff;font-family:ui-monospace,monospace" />
+          </div>
+          <div>
+            <label for="email" style="display:block;font-size:13px;color:var(--muted);margin-bottom:4px">Checkout Email Address</label>
+            <input id="email" type="email" required placeholder="security@yourcompany.eu" style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:#050912;color:#fff" />
+          </div>
+          <div>
+            <button type="submit" class="btn" style="border:none;cursor:pointer">Retrieve Offline License Key</button>
+          </div>
+        </form>
+        <div id="claimResult" style="margin-top:16px"></div>
+      </div>
+      <script>
+        (function () {
+          var params = new URLSearchParams(window.location.search);
+          var preOrder = params.get('payment_id') || params.get('subscription_id') || params.get('order_id') || '';
+          var preEmail = params.get('email') || '';
+          if (preOrder) document.getElementById('orderId').value = preOrder;
+          if (preEmail) document.getElementById('email').value = preEmail;
+
+          var endpoint = 'https://annexseal-license-issuer.ledgrik-3pl-audit.workers.dev/lookup';
+          document.getElementById('claimForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var out = document.getElementById('claimResult');
+            out.textContent = '';
+            var loading = document.createElement('p');
+            loading.style.color = '#94a3b8';
+            loading.textContent = 'Checking license record...';
+            out.appendChild(loading);
+            try {
+              var res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({
+                  orderId: document.getElementById('orderId').value.trim(),
+                  email: document.getElementById('email').value.trim()
+                })
+              });
+              var data = await res.json();
+              out.textContent = '';
+              if (!res.ok || !data.record) {
+                var errP = document.createElement('p');
+                errP.style.color = '#f87171';
+                errP.textContent = data.error || 'License not found yet. If you just paid, wait 10 seconds and retry, or contact support@annexseal.dev.';
+                out.appendChild(errP);
+                return;
+              }
+              var okP = document.createElement('p');
+              okP.style.color = '#10b981';
+              okP.style.fontWeight = '700';
+              okP.textContent = 'Offline License Key Ready (' + data.record.tier + ')';
+              var pre = document.createElement('pre');
+              pre.style.wordBreak = 'break-all';
+              pre.style.whiteSpace = 'pre-wrap';
+              pre.textContent = data.record.licenseKey;
+              var hint = document.createElement('p');
+              hint.style.fontSize = '13px';
+              hint.style.color = '#94a3b8';
+              hint.textContent = 'Paste this key into "Activate Offline Key" on the Workbench, or export ANNEXSEAL_LICENSE_KEY in CI/CD.';
+              out.appendChild(okP);
+              out.appendChild(pre);
+              out.appendChild(hint);
+            } catch (err) {
+              out.textContent = '';
+              var netP = document.createElement('p');
+              netP.style.color = '#f87171';
+              netP.textContent = 'Network error contacting license lookup. Please contact support@annexseal.dev with your payment ID.';
+              out.appendChild(netP);
+            }
+          });
+        })();
+      </script>
+    `,
+  }),
+);
+
+// 6. Write sitemap.xml
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapUrls
