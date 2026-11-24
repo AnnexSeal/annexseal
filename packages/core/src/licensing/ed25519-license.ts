@@ -15,7 +15,7 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
  * `npx annexseal keygen` before deploying Cloudflare Pages & the Dodo license worker.
  */
 export const DEFAULT_LICENSE_PUBLIC_KEY_HEX =
-  '2f5e0c3a4b8d19e7a6c2f4183d9e70b15a4c8d2f6e1a3b7c9d0e4f8a2b6c1d5e';
+  'c23f0d9b8d5d499e22cf57851d42e20f944de337f4cc2ea4e11c99cf50165304';
 
 export const LICENSE_KEY_PREFIX = 'ANX1';
 
