@@ -1,5 +1,5 @@
 name: 'AnnexSeal EU CRA & BSI TR-03183-2 Gate'
-description: 'Zero-egress EU Cyber Resilience Act & BSI TR-03183-2 v2.1.0 SBOM validator, deterministic auto-healer, offline KEV scanner & Ed25519 10-year Annex VII bundler.'
+description: 'Zero-egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM validator, auto-healer, offline KEV triage & Annex VII bundler.'
 author: 'AnnexSeal'
 branding:
   icon: 'shield'

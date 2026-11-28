@@ -3,6 +3,13 @@
   "version": "1.0.0",
   "description": "Zero-egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM Auto-Healer, Offline VEX Triage & Ed25519-Signed 10-Year Annex VII Packager CLI",
   "license": "MIT",
+  "author": "AnnexSeal <annexseal@gmail.com>",
+  "homepage": "https://annexseal.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AnnexSeal/annexseal.git",
+    "directory": "packages/cli"
+  },
   "type": "module",
   "bin": {
     "annexseal": "./dist/cli.js"

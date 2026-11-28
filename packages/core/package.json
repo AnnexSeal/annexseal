@@ -3,6 +3,13 @@
   "version": "1.0.0",
   "description": "Zero-egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM parser, validator, auto-healer, bidirectional CycloneDX 1.6 <-> SPDX 3.0.1 converter, offline VEX triage & Ed25519 Annex VII bundler",
   "license": "MIT",
+  "author": "AnnexSeal <annexseal@gmail.com>",
+  "homepage": "https://annexseal.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AnnexSeal/annexseal.git",
+    "directory": "packages/core"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
