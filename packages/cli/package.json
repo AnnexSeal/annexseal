@@ -7,7 +7,7 @@
   "homepage": "https://annexseal.pages.dev",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AnnexSeal/annexseal.git",
+    "url": "git+https://github.com/AnnexSeal/annexseal.git",
     "directory": "packages/cli"
   },
   "type": "module",
