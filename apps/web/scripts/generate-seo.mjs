@@ -95,7 +95,7 @@ function renderShell({ title, description, canonicalPath, bodyHtml, jsonLd, hide
         <a href="/terms/">Terms</a>
         <a href="/privacy/">Privacy</a>
         <a href="/refund/">Refunds</a>
-        <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>
+        <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a>
       </span>
     </footer>
   </main>
@@ -529,7 +529,7 @@ const LEGAL_PAGES = [
         <p>The software is provided &ldquo;as is&rdquo; without warranties of merchantability or fitness for a particular purpose. To the maximum extent permitted by applicable law, total aggregate liability for any claim arising out of or relating to AnnexSeal shall not exceed the subscription fees paid by you in the twelve (12) months preceding the claim.</p>
 
         <h2>6. Contact</h2>
-        <p>Questions about these Terms or enterprise licensing: <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>.</p>
+        <p>Questions about these Terms or enterprise licensing: <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a>.</p>
       </div>
     `,
   },
@@ -540,7 +540,7 @@ const LEGAL_PAGES = [
       'AnnexSeal Privacy Policy: zero customer SBOM/code uploads enforced by Content-Security-Policy connect-src none, zero analytics/cookies, and minimal Merchant of Record billing metadata.',
     bodyHtml: `
       <h1>Privacy Policy &amp; Zero-Egress Architecture</h1>
-      <p style="color:var(--muted)">Effective Date: November 24, 2026 • Contact: <a href="mailto:support@annexseal.dev">support@annexseal.dev</a></p>
+      <p style="color:var(--muted)">Effective Date: November 24, 2026 • Contact: <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a></p>
       <div class="card">
         <h2 style="margin-top:0">1. Zero-Egress Processing of Your SBOMs &amp; Lockfiles</h2>
         <p><strong>0 bytes of your SBOMs, lockfiles, VEX files, source code, or Annex VII bundles ever leave your machine.</strong></p>
@@ -559,7 +559,7 @@ const LEGAL_PAGES = [
         </ul>
 
         <h2>3. Data Retention &amp; GDPR Rights</h2>
-        <p>License issuance records (order ID, email, and key metadata) are retained strictly for customer support, license recovery, and statutory tax recordkeeping. We never sell, rent, or share personal data with third parties. To request access, correction, or erasure of your license lookup record under GDPR/applicable privacy law, email <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>.</p>
+        <p>License issuance records (order ID, email, and key metadata) are retained strictly for customer support, license recovery, and statutory tax recordkeeping. We never sell, rent, or share personal data with third parties. To request access, correction, or erasure of your license lookup record under GDPR/applicable privacy law, email <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a>.</p>
       </div>
     `,
   },
@@ -570,19 +570,19 @@ const LEGAL_PAGES = [
       'AnnexSeal 14-day refund policy and anytime subscription cancellation policy processed via Dodo Payments Merchant of Record.',
     bodyHtml: `
       <h1>Refund &amp; Cancellation Policy</h1>
-      <p style="color:var(--muted)">Effective Date: November 24, 2026 • Support: <a href="mailto:support@annexseal.dev">support@annexseal.dev</a></p>
+      <p style="color:var(--muted)">Effective Date: November 24, 2026 • Support: <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a></p>
       <div class="card">
         <h2 style="margin-top:0">1. Try Before You Buy (Free Tier + Live Preview)</h2>
         <p>AnnexSeal offers an unlimited <strong>Free Inspector Tier</strong> plus live interactive previews of Auto-Heal diffs, Annex VII manifests, and ENISA SRP dossiers in the browser workbench (and <code>--demo</code> in the CLI) so you can verify compatibility with your SBOMs before purchasing.</p>
 
         <h2>2. 14-Day Refund Window</h2>
-        <p>If AnnexSeal fails to function as documented on your valid CycloneDX or SPDX SBOMs, or if you purchased by mistake and are not satisfied, email <a href="mailto:support@annexseal.dev">support@annexseal.dev</a> within <strong>14 calendar days</strong> of your initial purchase with your Dodo Payments Order / Payment ID. Approved refunds are processed back to your original payment method via our Merchant of Record (Dodo Payments) within 5&ndash;10 business days.</p>
+        <p>If AnnexSeal fails to function as documented on your valid CycloneDX or SPDX SBOMs, or if you purchased by mistake and are not satisfied, email <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a> within <strong>14 calendar days</strong> of your initial purchase with your Dodo Payments Order / Payment ID. Approved refunds are processed back to your original payment method via our Merchant of Record (Dodo Payments) within 5&ndash;10 business days.</p>
 
         <h2>3. Anytime Subscription Cancellation</h2>
-        <p>You may cancel a monthly or annual subscription at any time before your next renewal date using the self-serve billing link in your Dodo Payments receipt email, or by emailing <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>. Cancellation immediately stops future renewals while your existing offline license key remains valid through the end of the current paid period.</p>
+        <p>You may cancel a monthly or annual subscription at any time before your next renewal date using the self-serve billing link in your Dodo Payments receipt email, or by emailing <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a>. Cancellation immediately stops future renewals while your existing offline license key remains valid through the end of the current paid period.</p>
 
         <h2>4. Need Help First?</h2>
-        <p>If you encounter a schema edge case, billing question, or VAT invoice request, contact <a href="mailto:support@annexseal.dev">support@annexseal.dev</a> — we respond within 1 business day.</p>
+        <p>If you encounter a schema edge case, billing question, or VAT invoice request, contact <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a> — we respond within 1 business day.</p>
       </div>
     `,
   },
@@ -665,7 +665,7 @@ writePage(
               if (!res.ok || !data.record) {
                 var errP = document.createElement('p');
                 errP.style.color = '#f87171';
-                errP.textContent = data.error || 'License not found yet. If you just paid, wait 10 seconds and retry, or contact support@annexseal.dev.';
+                errP.textContent = data.error || 'License not found yet. If you just paid, wait 10 seconds and retry, or contact annexseal@gmail.com.';
                 out.appendChild(errP);
                 return;
               }
@@ -725,7 +725,7 @@ writePage(
               out.textContent = '';
               var netP = document.createElement('p');
               netP.style.color = '#f87171';
-              netP.textContent = 'Network error contacting license lookup. Please contact support@annexseal.dev with your payment ID.';
+              netP.textContent = 'Network error contacting license lookup. Please contact annexseal@gmail.com with your payment ID.';
               out.appendChild(netP);
             }
           }

@@ -3,7 +3,7 @@ export const BRAND = {
   tagline: 'Zero-Egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM Auto-Healer & Annex VII Packager',
   domain: 'annexseal.pages.dev',
   url: 'https://annexseal.pages.dev',
-  supportEmail: 'support@annexseal.dev',
+  supportEmail: 'annexseal@gmail.com',
   npmPackage: 'annexseal',
   githubRepo: 'https://github.com/annexseal/annexseal',
   // Currently wired to Dodo Payments Test Mode — swap to https://checkout.dodopayments.com + Live Product IDs upon approval
