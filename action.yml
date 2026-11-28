@@ -1,0 +1,71 @@
+name: 'AnnexSeal EU CRA & BSI TR-03183-2 Gate'
+description: 'Zero-egress EU Cyber Resilience Act & BSI TR-03183-2 v2.1.0 SBOM validator, deterministic auto-healer, offline KEV scanner & Ed25519 10-year Annex VII bundler.'
+author: 'AnnexSeal'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  sbom-path:
+    description: 'Path to CycloneDX (1.4-1.6) or SPDX (2.3/3.0.1) JSON SBOM file'
+    required: true
+  mode:
+    description: 'Execution mode: validate (Free) | heal (Pro) | pack (Pro)'
+    required: false
+    default: 'validate'
+  target-format:
+    description: 'Target SBOM format when mode is heal: cyclonedx-1.6 | spdx-3.0.1'
+    required: false
+    default: 'cyclonedx-1.6'
+  lockfile-path:
+    description: 'Optional lockfile (package-lock.json, Cargo.lock, go.sum, requirements.txt, pom.xml) for real SHA-512 & URI enrichment'
+    required: false
+    default: ''
+  artifacts-dir:
+    description: 'Optional build output directory to compute real SHA-512 artifact digests'
+    required: false
+    default: ''
+  manufacturer:
+    description: 'Manufacturer legal name (used in heal and pack modes)'
+    required: false
+    default: ''
+  manufacturer-address:
+    description: 'Manufacturer registered address (used in pack mode)'
+    required: false
+    default: 'EU Registered Office'
+  manufacturer-email:
+    description: 'PSIRT / manufacturer contact email'
+    required: false
+    default: ''
+  output-path:
+    description: 'Destination path for healed SBOM or sealed Annex VII .zip'
+    required: false
+    default: ''
+  sarif-output:
+    description: 'Optional path to write SARIF 2.1.0 report for GitHub Code Scanning'
+    required: false
+    default: ''
+  license-key:
+    description: 'Offline Ed25519 AnnexSeal Pro/Org license key (ANX1.<payload>.<sig>) — zero phone-home'
+    required: false
+    default: ''
+  fail-on-error:
+    description: 'Fail workflow if BSI TR-03183-2 v2.1.0 validation has errors'
+    required: false
+    default: 'true'
+
+outputs:
+  score:
+    description: 'BSI TR-03183-2 v2.1.0 compliance score (0-100)'
+  compliant:
+    description: 'Whether the SBOM passed with zero errors (true/false)'
+  errors:
+    description: 'Number of compliance errors detected'
+  warnings:
+    description: 'Number of compliance warnings detected'
+  output-path:
+    description: 'Written healed SBOM or Annex VII bundle path'
+
+runs:
+  using: 'node20'
+  main: 'action/entrypoint.mjs'
