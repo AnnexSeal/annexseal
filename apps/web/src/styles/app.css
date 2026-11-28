@@ -1027,6 +1027,15 @@ tr:last-child td {
   gap: 18px;
 }
 
+.two-col > * {
+  min-width: 0;
+}
+
+.table-wrap td:first-child code,
+.table-wrap td:first-child a {
+  white-space: nowrap;
+}
+
 @media (max-width: 920px) {
   .two-col {
     grid-template-columns: 1fr;

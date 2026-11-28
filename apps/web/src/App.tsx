@@ -58,7 +58,7 @@ export function App() {
     if (window.location.hash !== targetHash) {
       window.history.pushState(null, '', targetHash || window.location.pathname);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const requireProOrOpenModal = (featureName: string): boolean => {
