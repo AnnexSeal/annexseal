@@ -5,14 +5,14 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 KEY_ID = "anx-prod-2026-1"
-TEAM_MONTHLY_PRODUCT_ID = "pdt_annexseal_team_monthly"
-TEAM_ANNUAL_PRODUCT_ID = "pdt_annexseal_team_annual"
-ORG_ANNUAL_PRODUCT_ID = "pdt_annexseal_org_annual"
+TEAM_MONTHLY_PRODUCT_ID = "pdt_0NsuukExIHfWaYqQqnOhD"
+TEAM_ANNUAL_PRODUCT_ID = "pdt_0NsuusNoj8GaADoJkWib0"
+ORG_ANNUAL_PRODUCT_ID = "pdt_0NsuuzXMaW26SQQlGqk6G"
 
 [[kv_namespaces]]
 binding = "LICENSES"
 id = "4dcd16f9901f4a11bf8251122c16c8ad"
 
-# Set secrets via Wrangler (NEVER commit private keys!):
+# Set secrets via Wrangler (NEVER commit private keys or webhook secrets!):
 #   npx wrangler secret put DODO_WEBHOOK_SECRET
 #   npx wrangler secret put ANNEXSEAL_SIGNING_PRIVKEY_HEX

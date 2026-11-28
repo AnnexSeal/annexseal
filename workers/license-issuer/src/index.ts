@@ -223,18 +223,32 @@ export default {
       }
 
       const data = event.data ?? {};
+      const candidateIds = [
+        data.subscription_id,
+        data.payment_id,
+        data.order_id,
+      ].filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
       const orderId =
-        data.payment_id ?? data.subscription_id ?? data.order_id ?? request.headers.get('webhook-id') ?? 'unknown';
+        candidateIds[0] ?? request.headers.get('webhook-id') ?? 'unknown';
       const email = (data.customer?.email ?? '').trim().toLowerCase();
       if (!email) {
         return jsonResponse({ error: 'Missing customer.email in Dodo event.' }, 400, cors);
       }
 
-      // Idempotency check in KV
-      if (env.LICENSES) {
-        const existing = await env.LICENSES.get<StoredLicenseRecord>(`order:${orderId}`, 'json');
-        if (existing) {
-          return jsonResponse({ ok: true, idempotent: true, record: existing }, 200, cors);
+      // Idempotency check across BOTH subscription_id and payment_id so paired
+      // subscription.active + payment.succeeded events return the exact same key
+      if (env.LICENSES && event.type !== 'subscription.renewed') {
+        for (const id of candidateIds) {
+          const existing = await env.LICENSES.get<StoredLicenseRecord>(`order:${id}`, 'json');
+          if (existing) {
+            // Ensure all alias IDs point to this canonical record
+            for (const aliasId of candidateIds) {
+              if (aliasId !== id) {
+                await env.LICENSES.put(`order:${aliasId}`, JSON.stringify(existing));
+              }
+            }
+            return jsonResponse({ ok: true, idempotent: true, record: existing }, 200, cors);
+          }
         }
       }
 
@@ -265,8 +279,11 @@ export default {
       };
 
       if (env.LICENSES) {
-        await env.LICENSES.put(`order:${orderId}`, JSON.stringify(record));
-        await env.LICENSES.put(`email:${email}`, JSON.stringify(record));
+        const serialized = JSON.stringify(record);
+        for (const id of new Set([orderId, ...candidateIds])) {
+          await env.LICENSES.put(`order:${id}`, serialized);
+        }
+        await env.LICENSES.put(`email:${email}`, serialized);
       }
 
       return jsonResponse({ ok: true, record }, 200, cors);

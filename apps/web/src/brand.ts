@@ -6,11 +6,14 @@ export const BRAND = {
   supportEmail: 'support@annexseal.dev',
   npmPackage: 'annexseal',
   githubRepo: 'https://github.com/annexseal/annexseal',
-  // Replace with your live Dodo Payments checkout URLs after 1-time KYC onboarding
+  // Currently wired to Dodo Payments Test Mode — swap to https://checkout.dodopayments.com + Live Product IDs upon approval
   checkout: {
-    teamMonthly: 'https://checkout.dodopayments.com/buy/annexseal-team-pro-monthly',
-    teamAnnual: 'https://checkout.dodopayments.com/buy/annexseal-team-pro-annual',
-    orgAnnual: 'https://checkout.dodopayments.com/buy/annexseal-org-airgapped-annual',
+    teamMonthly:
+      'https://test.checkout.dodopayments.com/buy/pdt_0NsuukExIHfWaYqQqnOhD?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
+    teamAnnual:
+      'https://test.checkout.dodopayments.com/buy/pdt_0NsuusNoj8GaADoJkWib0?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
+    orgAnnual:
+      'https://test.checkout.dodopayments.com/buy/pdt_0NsuuzXMaW26SQQlGqk6G?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
   },
   pricing: {
     teamMonthly: '$49/mo',

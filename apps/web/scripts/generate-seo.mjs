@@ -641,24 +641,26 @@ writePage(
           if (preEmail) document.getElementById('email').value = preEmail;
 
           var endpoint = 'https://annexseal-license-issuer.ledgrik-3pl-audit.workers.dev/lookup';
-          document.getElementById('claimForm').addEventListener('submit', async function (e) {
-            e.preventDefault();
+          async function lookupKey(attempt) {
+            var orderId = document.getElementById('orderId').value.trim();
+            var email = document.getElementById('email').value.trim();
             var out = document.getElementById('claimResult');
             out.textContent = '';
             var loading = document.createElement('p');
             loading.style.color = '#94a3b8';
-            loading.textContent = 'Checking license record...';
+            loading.textContent = attempt > 0 ? 'Waiting for payment webhook (' + attempt + '/3)...' : 'Checking license record...';
             out.appendChild(loading);
             try {
               var res = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({
-                  orderId: document.getElementById('orderId').value.trim(),
-                  email: document.getElementById('email').value.trim()
-                })
+                body: JSON.stringify({ orderId: orderId, email: email })
               });
               var data = await res.json();
+              if ((!res.ok || !data.record) && attempt < 3 && preOrder) {
+                setTimeout(function () { lookupKey(attempt + 1); }, 2500);
+                return;
+              }
               out.textContent = '';
               if (!res.ok || !data.record) {
                 var errP = document.createElement('p');
@@ -667,6 +669,7 @@ writePage(
                 out.appendChild(errP);
                 return;
               }
+              var key = data.record.licenseKey;
               var okP = document.createElement('p');
               okP.style.color = '#10b981';
               okP.style.fontWeight = '700';
@@ -674,13 +677,49 @@ writePage(
               var pre = document.createElement('pre');
               pre.style.wordBreak = 'break-all';
               pre.style.whiteSpace = 'pre-wrap';
-              pre.textContent = data.record.licenseKey;
+              pre.textContent = key;
+
+              var actions = document.createElement('div');
+              actions.style.display = 'flex';
+              actions.style.gap = '10px';
+              actions.style.flexWrap = 'wrap';
+              actions.style.marginTop = '10px';
+
+              var activateBtn = document.createElement('button');
+              activateBtn.type = 'button';
+              activateBtn.className = 'btn';
+              activateBtn.style.border = 'none';
+              activateBtn.style.cursor = 'pointer';
+              activateBtn.style.background = '#10b981';
+              activateBtn.style.color = '#03150e';
+              activateBtn.textContent = 'Activate in Browser & Open Workbench';
+              activateBtn.addEventListener('click', function () {
+                try { localStorage.setItem('annexseal_offline_license_v1', key); } catch (e) {}
+                window.location.href = '/#workbench';
+              });
+
+              var copyBtn = document.createElement('button');
+              copyBtn.type = 'button';
+              copyBtn.className = 'btn';
+              copyBtn.style.border = 'none';
+              copyBtn.style.cursor = 'pointer';
+              copyBtn.textContent = 'Copy Key for CLI / CI';
+              copyBtn.addEventListener('click', function () {
+                if (navigator.clipboard) navigator.clipboard.writeText(key);
+                copyBtn.textContent = 'Copied!';
+                setTimeout(function () { copyBtn.textContent = 'Copy Key for CLI / CI'; }, 1500);
+              });
+
+              actions.appendChild(activateBtn);
+              actions.appendChild(copyBtn);
+
               var hint = document.createElement('p');
               hint.style.fontSize = '13px';
               hint.style.color = '#94a3b8';
-              hint.textContent = 'Paste this key into "Activate Offline Key" on the Workbench, or export ANNEXSEAL_LICENSE_KEY in CI/CD.';
+              hint.textContent = 'Save this key securely — export ANNEXSEAL_LICENSE_KEY in GitHub Actions or CI/CD for 100% air-gapped operation.';
               out.appendChild(okP);
               out.appendChild(pre);
+              out.appendChild(actions);
               out.appendChild(hint);
             } catch (err) {
               out.textContent = '';
@@ -689,7 +728,15 @@ writePage(
               netP.textContent = 'Network error contacting license lookup. Please contact support@annexseal.dev with your payment ID.';
               out.appendChild(netP);
             }
+          }
+
+          document.getElementById('claimForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            lookupKey(0);
           });
+          if (preOrder && preEmail) {
+            setTimeout(function () { lookupKey(1); }, 1000);
+          }
         })();
       </script>
     `,
