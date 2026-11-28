@@ -1,45 +1,45 @@
 # AnnexSeal
 
-**Zero-Egress EU Cyber Resilience Act (CRA) & BSI TR-03183-2 v2.1.0 SBOM Auto-Healer, Offline VEX Triage & Ed25519-Signed 10-Year Annex VII Packager.**
+**Zero-Egress EU Cyber Resilience Act (CRA), BSI TR-03183-2 v2.1.0 & US FDA 510(k) SBOM Auto-Healer, Release Diff, Multi-SBOM Merger, Offline CISA KEV Triage & Ed25519-Signed 10-Year Annex VII Packager.**
 
-0 bytes ever leave your browser or CI runner.
+0 bytes ever leave your browser or CI runner. Live Workbench: https://annexseal.pages.dev
 
 ## Why AnnexSeal?
 
-Free SBOM linters only tell you your CycloneDX or SPDX file failed **BSI TR-03183-2 v2.1.0**. Cloud compliance platforms charge per product and force you to upload sensitive firmware inventories. **AnnexSeal** fixes the hard parts locally and deterministically:
+Free SBOM linters only tell you your CycloneDX or SPDX file failed **BSI TR-03183-2 v2.1.0**. Cloud compliance platforms charge per product and force you to upload sensitive firmware inventories. **AnnexSeal v1.1.0** fixes the hard parts locally and deterministically:
 
-1. **BSI TR-03183-2 v2.1.0 & EU CRA Inspector (Free, 26 Rules + SARIF 2.1.0):** Checks CycloneDX 1.4–1.6 and SPDX 2.3/3.0.1 against every mandatory document, component, SHA-512, `bsi:component:filename`, dependency-graph, and offline CISA KEV rule.
-2. **Deterministic Auto-Healer & Bidirectional Converter (Pro):**
-   - Upgrades legacy CycloneDX 1.4/1.5 → strict **CycloneDX 1.6** or converts losslessly **CycloneDX 1.6 ↔ SPDX 3.0.1 JSON-LD**.
-   - Decodes **real SHA-512 digests** directly from `package-lock.json` SRI hashes, enriches `Cargo.lock` / `go.sum` / `requirements.txt` / `pom.xml`, and hashes local build outputs via `--artifacts-dir`.
-   - Normalizes free-text licenses to canonical SPDX IDs, disambiguates duplicate `bom-ref`s, and prunes orphaned dependency edges.
-3. **Air-Gapped CISA KEV & OpenVEX / CSAF 2.0 Triage (Pro):** Match known exploited vulnerabilities offline (zero outbound requests) and emit signed `OpenVEX v0.2.0` + `CSAF 2.0 VEX` files.
-4. **Ed25519-Signed 10-Year CRA Annex VII Bundle Packager (Pro) + Free Tamper Verifier:** Seals CycloneDX 1.6, SPDX 3.0.1, OpenVEX, CSAF 2.0, SARIF 2.1.0, Auditor HTML/PDF Report, EU Declaration of Conformity (Annex V), and Annex VII Checklist into one reproducible `.zip` signed with `Ed25519` (`MANIFEST.sig`). Anyone can verify bundles offline for free via `annexseal verify`.
-5. **ENISA SRP Manual Web-Portal Dossier (`24h` / `72h` / `14d`) (Pro):** Pre-fills every statutory field for `portal.cra-srp.enisa.europa.eu` (manual EU Login web form only — no submission API) with exact UTC deadlines.
+1. **Multi-Regulation Offline Inspector (Free, 5 Profiles + SARIF 2.1.0):** Validates **CycloneDX JSON/XML (1.4–1.6)** and **SPDX JSON/Tag-Value (2.2/2.3/3.0.1)** against **BSI TR-03183-2 v2.1.0**, **EU CRA**, **US FDA 510(k) MedTech**, **CISA 2025 Minimum Elements**, and **NTIA**.
+2. **Full Official Offline CISA KEV Catalog (`1,808+` CVEs) + OpenVEX / CSAF 2.0 Triage:** Scans SBOMs completely offline against the bundled official CISA KEV catalog plus curated exact-semver OSS/embedded rules (extendable via `--kev-db`). Export `OpenVEX v0.2.0` + `CSAF 2.0 VEX` (Pro).
+3. **Multi-SBOM Release Diff & Heterogeneous Merger:**
+   - **Release Diff (Free):** Compare `v1` vs `v2` SBOMs for added/removed components, version upgrades/downgrades, **copyleft license escalations (MIT → AGPL/GPL/SSPL)**, and new/resolved KEVs with PR-ready Markdown and CI exit gates.
+   - **Multi-SBOM Merger (Pro):** Merge `2..N` heterogeneous SBOMs (e.g., Yocto firmware `.spdx` + backend XML + web JSON) with full PURL deduplication, hash/license unioning, and rewritten dependency graphs.
+4. **Copyleft License Gate & EU CRA Annex III / IV Risk Classifier (Free):** Enforce GPL/AGPL/LGPL/SSPL/unknown license policy gates in CI and classify products against statutory CRA Annex III (Class I/II) & Annex IV rules (Module A vs Notified Body).
+5. **Deterministic Auto-Healer Across 11 Lockfile Ecosystems + Local Binary SHA-512 (Pro):**
+   - Upgrades CycloneDX JSON/XML & SPDX 2.3/Tag-Value → strict **CycloneDX 1.6** or **SPDX 3.0.1 JSON-LD**.
+   - Decodes real `SHA-512` hashes & enriches PURLs across **11 lockfile ecosystems** (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `go.sum`, `requirements.txt`, `poetry.lock`, `uv.lock`, `pom.xml`, `composer.lock`, `Gemfile.lock`, `.NET packages.lock.json`) plus local binary hashing (`--artifacts-dir` or browser-local Web Worker dropper).
+6. **Ed25519-Signed 10-Year CRA Annex VII Bundle Packager (Pro) + ENISA SRP Dossier (Pro) + Free Verifier:** Seals all 10 statutory files into one reproducible `.zip` signed with `Ed25519` (`MANIFEST.sig`) and prepares copy-ready ENISA SRP `24h` / `72h` / `14d` manual web-portal dossiers.
 
 ## Quickstart (CLI)
 
 ```bash
-# Free: validate & emit SARIF 2.1.0 for GitHub Code Scanning
-npx annexseal validate sbom.json --format sarif -o cra.sarif --fail-on-error
+# Free: validate BSI v2.1.0 or US FDA 510(k) & emit SARIF 2.1.0
+npx annexseal validate sbom.xml --profile bsi-tr-03183-2-v2.1 --format sarif -o cra.sarif --fail-on-error
+npx annexseal validate medtech.json --profile us-fda-510k --fail-on-error
 
-# Pro: auto-heal CycloneDX 1.4 -> strict BSI TR-03183-2 v2.1.0 CycloneDX 1.6
+# Free: diff two releases for copyleft escalations & new KEVs
+npx annexseal diff v1.json v2.json --format markdown --fail-on-new-kev --fail-on-copyleft
+
+# Free: copyleft policy gate & EU CRA Annex III/IV classifier
+npx annexseal licenses sbom.json --block-strong-copyleft --block-source-available
+npx annexseal classify --category annex-iii-c2-firewalls-ids
+
+# Pro: merge subsystem SBOMs & auto-heal with real lockfile + binary SHA-512 digests
 export ANNEXSEAL_LICENSE_KEY="ANX1.<payload>.<ed25519-sig>"
-npx annexseal heal sbom.json \
-  --lockfile package-lock.json \
-  --artifacts-dir ./dist \
-  --supplier "EuroEdge GmbH" \
-  --email psirt@euroedge.eu \
-  -o sbom-bsi-1.6.json
+npx annexseal merge firmware.spdx backend.xml ui.json --product "EdgeSuite" --version 3.0.0 -o unified.json
+npx annexseal heal unified.json --lockfile pnpm-lock.yaml --artifacts-dir ./dist -o sbom-bsi-1.6.json
 
-# Pro: seal Ed25519-signed 10-Year Annex VII Archive
-npx annexseal pack sbom-bsi-1.6.json \
-  --manufacturer "EuroEdge GmbH" \
-  --address "Berlin, Germany" \
-  --email psirt@euroedge.eu \
-  -o release-annex-vii.zip
-
-# Free: verify archive tamper-resistance offline
+# Pro: seal Ed25519-signed 10-Year Annex VII Archive & Free Auditor Verify
+npx annexseal pack sbom-bsi-1.6.json --manufacturer "EuroEdge GmbH" --address "Berlin, DE" --email psirt@euroedge.eu -o release-annex-vii.zip
 npx annexseal verify release-annex-vii.zip
 ```
 
@@ -47,10 +47,11 @@ npx annexseal verify release-annex-vii.zip
 
 ```yaml
 - name: EU CRA & BSI TR-03183-2 Gate
-  uses: annexseal/annexseal/action@v1
+  uses: AnnexSeal/annexseal@v1.1.0
   with:
     sbom-path: dist/sbom.json
-    lockfile-path: package-lock.json
+    lockfile-path: pnpm-lock.yaml
+    artifacts-dir: dist
     mode: pack
     manufacturer: "EuroEdge GmbH"
     manufacturer-email: "psirt@euroedge.eu"
@@ -63,6 +64,6 @@ npx annexseal verify release-annex-vii.zip
 
 - `packages/core` — Pure TypeScript zero-egress engine (runs in Browser Web Workers, Node.js, and Cloudflare Workers)
 - `packages/cli` — `annexseal` CLI binary
-- `action/` — Publishable GitHub Action
-- `apps/web` — `$0/mo` Cloudflare Pages 100% browser-local workbench (`CSP connect-src 'none'`) + 72-page programmatic SEO generator
+- `action/` — Publishable GitHub Action (`AnnexSeal/annexseal`)
+- `apps/web` — `$0/mo` Cloudflare Pages 100% browser-local workbench (`CSP connect-src 'none'`) + 90-page programmatic SEO hub
 - `workers/license-issuer` — `$0/mo` Cloudflare Worker for Dodo Payments webhook → offline Ed25519 license key minting

@@ -6,7 +6,12 @@ export type SbomFormat =
   | 'spdx-3.0.1'
   | 'unknown';
 
-export type ComplianceProfile = 'bsi-tr-03183-2-v2.1' | 'eu-cra' | 'ntia-min';
+export type ComplianceProfile =
+  | 'bsi-tr-03183-2-v2.1'
+  | 'eu-cra'
+  | 'us-fda-510k'
+  | 'cisa-2025-min'
+  | 'ntia-min';
 
 export type RuleSeverity = 'error' | 'warning' | 'info';
 
@@ -151,16 +156,23 @@ export interface HealOptions {
 
 export type LockfileType =
   | 'package-lock'
+  | 'pnpm-lock'
+  | 'yarn-lock'
   | 'cargo-lock'
   | 'go-sum'
   | 'requirements-txt'
+  | 'poetry-lock'
+  | 'uv-lock'
   | 'pom-xml'
+  | 'composer-lock'
+  | 'gemfile-lock'
+  | 'nuget-lock'
   | 'auto';
 
 export interface LockfilePackage {
   name: string;
   version: string;
-  ecosystem: 'npm' | 'cargo' | 'golang' | 'pypi' | 'maven';
+  ecosystem: 'npm' | 'cargo' | 'golang' | 'pypi' | 'maven' | 'composer' | 'gem' | 'nuget';
   purl: string;
   resolvedUrl?: string;
   integrity?: string;
@@ -197,6 +209,7 @@ export interface KevEntry {
   severity: 'CRITICAL' | 'HIGH' | 'MEDIUM';
   cvss: number;
   cisaKev: boolean;
+  knownRansomware?: boolean;
   dateAdded: string;
   summary: string;
   recommendedAction: string;
@@ -209,6 +222,7 @@ export interface KevMatch {
   componentVersion: string;
   purl?: string;
   vexStatus?: VexStatus;
+  matchConfidence?: 'exact-semver' | 'cisa-catalog-product';
 }
 
 export type VexStatus =
@@ -343,4 +357,115 @@ export interface LicenseVerificationResult {
   payload?: LicensePayload;
   expired?: boolean;
   reason?: string;
+}
+
+export type LicenseRiskClass =
+  | 'permissive'
+  | 'weak-copyleft'
+  | 'strong-copyleft'
+  | 'source-available'
+  | 'unknown';
+
+export interface LicensePolicyEntry {
+  componentRef: string;
+  componentName: string;
+  componentVersion: string;
+  licenses: string[];
+  riskClass: LicenseRiskClass;
+  blocked: boolean;
+  reason?: string;
+}
+
+export interface LicensePolicyOptions {
+  blockStrongCopyleft?: boolean;
+  blockWeakCopyleft?: boolean;
+  blockSourceAvailable?: boolean;
+  blockUnknown?: boolean;
+  denyLicenses?: string[];
+  allowLicenses?: string[];
+}
+
+export interface LicensePolicyReport {
+  passed: boolean;
+  summary: Record<LicenseRiskClass, number>;
+  blockedCount: number;
+  entries: LicensePolicyEntry[];
+}
+
+export interface SbomDiffVersionChange {
+  name: string;
+  key: string;
+  beforeVersion: string;
+  afterVersion: string;
+  direction: 'upgraded' | 'downgraded' | 'changed';
+}
+
+export interface SbomDiffLicenseChange {
+  name: string;
+  key: string;
+  beforeLicenses: string[];
+  afterLicenses: string[];
+  beforeRisk: LicenseRiskClass;
+  afterRisk: LicenseRiskClass;
+  copyleftEscalation: boolean;
+}
+
+export interface SbomDiffResult {
+  beforeLabel: string;
+  afterLabel: string;
+  beforeScore: number;
+  afterScore: number;
+  scoreDelta: number;
+  added: CanonicalComponent[];
+  removed: CanonicalComponent[];
+  versionChanges: SbomDiffVersionChange[];
+  unchangedCount: number;
+  licenseChanges: SbomDiffLicenseChange[];
+  copyleftEscalations: SbomDiffLicenseChange[];
+  newKevs: KevMatch[];
+  resolvedKevs: KevMatch[];
+  markdown: string;
+}
+
+export interface SbomMergeOptions {
+  productName: string;
+  productVersion: string;
+  supplierName?: string;
+  supplierEmail?: string;
+  supplierUrl?: string;
+  targetFormat?: 'cyclonedx-1.6' | 'spdx-3.0.1';
+}
+
+export interface SbomMergeResult {
+  mergedCanonical: CanonicalSbom;
+  mergedJson: string;
+  targetFormat: 'cyclonedx-1.6' | 'spdx-3.0.1';
+  inputCount: number;
+  totalInputComponents: number;
+  deduplicatedComponents: number;
+  duplicatesMerged: number;
+  report: ValidationReport;
+}
+
+export interface CraProductCategoryDef {
+  id: string;
+  annex: 'default' | 'annex-iii-class-i' | 'annex-iii-class-ii' | 'annex-iv-critical';
+  productCategory: AnnexViiMetadata['productCategory'];
+  title: string;
+  examples: string;
+  conformityModules: string;
+  notifiedBodyRequired: 'no' | 'conditional' | 'yes';
+  summary: string;
+}
+
+export interface CraClassificationResult {
+  selected: CraProductCategoryDef;
+  productCategory: AnnexViiMetadata['productCategory'];
+  notifiedBodyGuidance: string;
+  minimumSupportMonths: number;
+  mandatoryDeadlines: {
+    enisaArt14Reporting: string;
+    fullCeMarkAndAnnexVii: string;
+  };
+  requiredArtifacts: string[];
 }

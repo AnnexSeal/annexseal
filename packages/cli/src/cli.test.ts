@@ -89,6 +89,38 @@ describe('annexseal CLI', () => {
 
       const verifyCode = runCli(['node', 'annexseal', 'verify', zipOut]);
       expect(verifyCode).toBe(0);
+
+      // Test new v1.1.0 CLI commands: diff, merge, classify, licenses
+      const dirtySpdx = resolve(fixturesDir, 'dirty-spdx-2.3.json');
+      const diffCode = runCli(['node', 'annexseal', 'diff', dirtyCdx, healedOut]);
+      expect(diffCode).toBe(0);
+
+      const mergedOut = join(tmp, 'merged-1.6.json');
+      const mergeCode = runCli([
+        'node',
+        'annexseal',
+        'merge',
+        dirtyCdx,
+        dirtySpdx,
+        '--product',
+        'unified-suite',
+        '--version',
+        '3.0.0',
+        '--license-key',
+        licKey,
+        '--license-pubkey',
+        kp.publicKeyHex,
+        '-o',
+        mergedOut,
+      ]);
+      expect(mergeCode).toBe(0);
+      expect(existsSync(mergedOut)).toBe(true);
+
+      const classifyCode = runCli(['node', 'annexseal', 'classify', '--category-id', 'annex-iii-c2-firewalls-ids']);
+      expect(classifyCode).toBe(0);
+
+      const licFailCode = runCli(['node', 'annexseal', 'licenses', dirtySpdx, '--block-strong-copyleft']);
+      expect(licFailCode).toBe(1);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

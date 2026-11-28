@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch CISA KEV catalog and write compact offline snapshot
+      - name: Fetch CISA KEV catalog and regenerate offline TypeScript index + snapshot
         run: |
           node -e '
             const res = await fetch("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json");
@@ -38,11 +38,30 @@ jobs:
             const fs = await import("node:fs");
             fs.mkdirSync("fixtures/kev-snapshots", { recursive: true });
             fs.writeFileSync("fixtures/kev-snapshots/cisa-kev-latest.json", JSON.stringify(compact, null, 2));
-            console.log("Updated offline CISA KEV snapshot:", compact.catalogVersion, compact.count, "entries");
+
+            const rows = data.vulnerabilities.map(v => [
+              v.cveID,
+              v.vendorProject,
+              v.product,
+              v.dateAdded,
+              v.knownRansomwareCampaignUse === "Known" ? 1 : 0,
+              (v.vulnerabilityName || v.shortDescription || "").slice(0, 120)
+            ]);
+            const ts = [
+              "// Auto-generated from official CISA Known Exploited Vulnerabilities (KEV) Catalog",
+              `export const CISA_KEV_CATALOG_VERSION = ${JSON.stringify(data.catalogVersion)};`,
+              `export const CISA_KEV_CATALOG_DATE = ${JSON.stringify(data.dateReleased)};`,
+              `export const CISA_KEV_TOTAL_COUNT = ${rows.length};`,
+              "export type CompactKevTuple = readonly [cveId: string, vendor: string, product: string, dateAdded: string, ransomware: 0 | 1, title: string];",
+              `export const CISA_KEV_CATALOG: readonly CompactKevTuple[] = ${JSON.stringify(rows)};`,
+              ""
+            ].join("\n");
+            fs.writeFileSync("packages/core/src/vex/cisa-kev-catalog.ts", ts, "utf8");
+            console.log("Updated offline CISA KEV catalog:", compact.catalogVersion, rows.length, "entries");
           '
       - name: Commit updated snapshot if changed
         run: |
           git config user.name "AnnexSeal Bot"
           git config user.email "dev@annexseal.dev"
-          git add fixtures/kev-snapshots/cisa-kev-latest.json
-          git diff --cached --quiet || (git commit -m "chore(kev): refresh weekly offline CISA KEV snapshot" && git push)
+          git add fixtures/kev-snapshots/cisa-kev-latest.json packages/core/src/vex/cisa-kev-catalog.ts
+          git diff --cached --quiet || (git commit -m "chore(kev): refresh weekly offline CISA KEV catalog" && git push)

@@ -1,19 +1,34 @@
 import type { CanonicalSbom } from '../types.js';
 import { parseCycloneDxJson } from './cyclonedx.js';
+import { parseCycloneDxXml } from './cyclonedx-xml.js';
 import { parseSpdx23Json, parseSpdx301JsonLd } from './spdx.js';
+import { parseSpdxTagValue } from './spdx-tv.js';
 
 export function parseSbomString(input: string): CanonicalSbom {
   const trimmed = input.trim();
   if (!trimmed) {
-    throw new Error('Empty SBOM input. Provide a valid CycloneDX (1.4–1.6) or SPDX (2.3 / 3.0.1) JSON document.');
+    throw new Error(
+      'Empty SBOM input. Provide CycloneDX (1.4–1.6 JSON or XML) or SPDX (2.2/2.3 Tag-Value/JSON or 3.0.1 JSON-LD).',
+    );
   }
 
+  // 1. CycloneDX XML (Maven / Gradle / .NET plugins)
+  if (trimmed.startsWith('<?xml') || trimmed.startsWith('<bom')) {
+    return parseCycloneDxXml(trimmed);
+  }
+
+  // 2. SPDX Tag-Value (.spdx — Yocto / Buildroot)
+  if (/^SPDXVersion\s*:/im.test(trimmed) || (/^PackageName\s*:/im.test(trimmed) && !trimmed.startsWith('{'))) {
+    return parseSpdxTagValue(trimmed);
+  }
+
+  // 3. JSON / JSON-LD (CycloneDX 1.4-1.6, SPDX 2.3, SPDX 3.0.1)
   let parsed: unknown;
   try {
     parsed = JSON.parse(trimmed);
   } catch (err) {
     throw new Error(
-      `Invalid JSON SBOM input: ${err instanceof Error ? err.message : String(err)}. AnnexSeal expects CycloneDX JSON or SPDX JSON/JSON-LD.`,
+      `Invalid SBOM input: ${err instanceof Error ? err.message : String(err)}. Supported formats: CycloneDX JSON/XML, SPDX 2.3 JSON/Tag-Value (.spdx), and SPDX 3.0.1 JSON-LD.`,
     );
   }
 
@@ -30,7 +45,10 @@ export function parseSbomObject(doc: unknown): CanonicalSbom {
     return parseCycloneDxJson(obj);
   }
 
-  if (Array.isArray(obj['@graph']) || (typeof obj['@context'] === 'string' && obj['@context'].includes('spdx.org/rdf/3.'))) {
+  if (
+    Array.isArray(obj['@graph']) ||
+    (typeof obj['@context'] === 'string' && obj['@context'].includes('spdx.org/rdf/3.'))
+  ) {
     return parseSpdx301JsonLd(obj);
   }
 
@@ -39,6 +57,6 @@ export function parseSbomObject(doc: unknown): CanonicalSbom {
   }
 
   throw new Error(
-    'Unrecognized SBOM schema. Expected CycloneDX JSON (bomFormat: "CycloneDX"), SPDX 2.3 JSON (spdxVersion), or SPDX 3.0.1 JSON-LD (@graph).',
+    'Unrecognized SBOM schema. Expected CycloneDX JSON/XML, SPDX 2.3 JSON/.spdx, or SPDX 3.0.1 JSON-LD.',
   );
 }

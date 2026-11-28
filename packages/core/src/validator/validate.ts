@@ -54,7 +54,6 @@ function isValidSpdxExpression(expr: string): boolean {
   const trimmed = expr.trim();
   if (!trimmed) return false;
   if (COMMON_SPDX_LICENSES.has(trimmed)) return true;
-  // Handle compound expressions like "MIT OR Apache-2.0" or "(MIT AND BSD-3-Clause)"
   const tokens = trimmed
     .replace(/[()]/g, ' ')
     .split(/\s+(?:AND|OR|WITH)\s+/)
@@ -63,17 +62,13 @@ function isValidSpdxExpression(expr: string): boolean {
   if (tokens.length > 1) {
     return tokens.every((t) => COMMON_SPDX_LICENSES.has(t) || /^[A-Za-z0-9.-]+$/.test(t));
   }
-  // Reject obvious free-text strings with spaces or lowercase words like "MIT License", "Apache 2.0"
   if (/\s/.test(trimmed)) return false;
   return /^[A-Za-z0-9][A-Za-z0-9.+-]*$/.test(trimmed);
 }
 
 function hasContactInfo(c?: { name?: string; email?: string; url?: string }): boolean {
   if (!c) return false;
-  return Boolean(
-    (c.email && EMAIL_RE.test(c.email)) ||
-      (c.url && URL_RE.test(c.url)),
-  );
+  return Boolean((c.email && EMAIL_RE.test(c.email)) || (c.url && URL_RE.test(c.url)));
 }
 
 function pushFinding(
@@ -84,15 +79,17 @@ function pushFinding(
     componentRef?: string;
     componentName?: string;
     fieldPath?: string;
+    severityOverride?: 'error' | 'warning' | 'info';
+    specRefOverride?: string;
   },
 ): void {
   const rule = RULE_BY_ID.get(ruleId);
   if (!rule) return;
   findings.push({
     ruleId: rule.id,
-    severity: rule.severity,
+    severity: extra?.severityOverride ?? rule.severity,
     category: rule.category,
-    specRef: rule.specRef,
+    specRef: extra?.specRefOverride ?? rule.specRef,
     message,
     autoFixable: rule.autoFixable,
     remediation: rule.remediation,
@@ -114,14 +111,27 @@ export function validateSbom(
 ): ValidationReport {
   const profile: ComplianceProfile = options.profile ?? 'bsi-tr-03183-2-v2.1';
   const findings: ValidationFinding[] = [];
+  const isStrictBsi = profile === 'bsi-tr-03183-2-v2.1' || profile === 'eu-cra';
+  const isFda = profile === 'us-fda-510k';
+  const isCisa2025 = profile === 'cisa-2025-min';
 
   // 1. Format version check
-  if (sbom.sourceFormat !== 'cyclonedx-1.6' && sbom.sourceFormat !== 'spdx-3.0.1') {
+  if (isStrictBsi && sbom.sourceFormat !== 'cyclonedx-1.6' && sbom.sourceFormat !== 'spdx-3.0.1') {
     pushFinding(
       findings,
       'BSI-FMT-001',
       `Detected format "${sbom.sourceFormat}" (specVersion: ${sbom.specVersion}). BSI TR-03183-2 v2.1.0 requires CycloneDX >= 1.6 or SPDX >= 3.0.1.`,
       { fieldPath: '$.specVersion' },
+    );
+  } else if ((isFda || isCisa2025) && sbom.sourceFormat === 'unknown') {
+    pushFinding(
+      findings,
+      'BSI-FMT-001',
+      `Unrecognized SBOM schema version "${sbom.specVersion}". ${isFda ? 'FDA 510(k)' : 'CISA 2025'} expects machine-readable CycloneDX or SPDX.`,
+      {
+        fieldPath: '$.specVersion',
+        specRefOverride: isFda ? 'US FDA Premarket Cybersecurity §V.B' : 'CISA 2025 Minimum Elements §3',
+      },
     );
   }
 
@@ -130,8 +140,12 @@ export function validateSbom(
     pushFinding(
       findings,
       'BSI-DOC-001',
-      'SBOM creator lacks a valid email address or authoritative URL contact.',
-      { fieldPath: '$.metadata.supplier' },
+      'SBOM creator/author lacks a valid email address or authoritative URL contact.',
+      {
+        fieldPath: '$.metadata.supplier',
+        ...(isFda ? { specRefOverride: 'US FDA 510(k) SBOM Author' } : {}),
+        ...(isCisa2025 ? { specRefOverride: 'CISA 2025 SBOM Author' } : {}),
+      },
     );
   }
 
@@ -159,7 +173,7 @@ export function validateSbom(
     pushFinding(
       findings,
       'BSI-DOC-004',
-      'Missing root product component (name and version required under BSI §5.2.1 & CRA Annex VII §1).',
+      'Missing root product component (name and version required for device/product identification).',
       { fieldPath: '$.metadata.component' },
     );
   }
@@ -169,7 +183,12 @@ export function validateSbom(
       findings,
       'BSI-DOC-005',
       'No SBOM generation tool provenance recorded in metadata.tools.',
-      { fieldPath: '$.metadata.tools' },
+      {
+        fieldPath: '$.metadata.tools',
+        ...(isCisa2025
+          ? { severityOverride: 'error', specRefOverride: 'CISA 2025 Minimum Elements (Tool Name)' }
+          : {}),
+      },
     );
   }
 
@@ -241,7 +260,12 @@ export function validateSbom(
         findings,
         'BSI-COMP-008',
         `Component "${comp.name || comp.bomRef}" is missing a declared license expression.`,
-        { componentRef: comp.bomRef, componentName: comp.name, fieldPath: `${pathBase}.licenses` },
+        {
+          componentRef: comp.bomRef,
+          componentName: comp.name,
+          fieldPath: `${pathBase}.licenses`,
+          ...(isCisa2025 ? { specRefOverride: 'CISA 2025 Minimum Elements (License)' } : {}),
+        },
       );
     } else {
       for (const lic of comp.licenses) {
@@ -259,12 +283,19 @@ export function validateSbom(
     const hasSha512 = comp.hashes.some(
       (h) => h.alg.toUpperCase() === 'SHA-512' && /^[a-f0-9]{128}$/i.test(h.content),
     );
+    const hasSha256OrBetter =
+      hasSha512 ||
+      comp.hashes.some(
+        (h) =>
+          (h.alg.toUpperCase() === 'SHA-256' || h.alg.toUpperCase() === 'SHA-384') &&
+          /^[a-f0-9]{64,96}$/i.test(h.content),
+      );
     const hasWeak = comp.hashes.some((h) => {
       const a = h.alg.toUpperCase();
       return a === 'MD5' || a === 'SHA-1' || a === 'SHA1';
     });
 
-    if (profile === 'bsi-tr-03183-2-v2.1' || profile === 'eu-cra') {
+    if (isStrictBsi) {
       if (!hasSha512) {
         pushFinding(
           findings,
@@ -336,6 +367,22 @@ export function validateSbom(
           { componentRef: comp.bomRef, componentName: comp.name, fieldPath: `${pathBase}.properties` },
         );
       }
+    } else if (isCisa2025 || isFda) {
+      if (!hasSha256OrBetter) {
+        pushFinding(
+          findings,
+          'BSI-COMP-010',
+          `Component "${comp.name || comp.bomRef}" lacks a SHA-256 or SHA-512 cryptographic hash required by ${isFda ? 'US FDA 510(k)' : 'CISA 2025 Minimum Elements'}.`,
+          {
+            componentRef: comp.bomRef,
+            componentName: comp.name,
+            fieldPath: `${pathBase}.hashes`,
+            specRefOverride: isFda
+              ? 'US FDA Premarket Cybersecurity §V.B (Component Integrity)'
+              : 'CISA 2025 Minimum Elements (Component Hash)',
+          },
+        );
+      }
     }
   };
 
@@ -374,7 +421,7 @@ export function validateSbom(
     }
   }
 
-  // 5. EU CRA specific readiness checks
+  // 5. Regulatory lifecycle & CVD checks (CRA + US FDA 510(k) End-of-Support requirement)
   if (sbom.rootComponent && sbom.components.length > 0) {
     const rootDep = sbom.dependencies.find((d) => d.ref === sbom.rootComponent!.bomRef);
     if (!rootDep || rootDep.dependsOn.length === 0) {
@@ -391,8 +438,18 @@ export function validateSbom(
     pushFinding(
       findings,
       'CRA-002',
-      'No EU CRA product support period end date declared (cra:support-period-end; min 5 years under Art. 13(8)).',
-      { fieldPath: '$.metadata.properties' },
+      isFda
+        ? 'No End-of-Support (EoS) date declared (required by US FDA 510(k) Premarket Cybersecurity Guidance).'
+        : 'No EU CRA product support period end date declared (cra:support-period-end; min 5 years under Art. 13(8)).',
+      {
+        fieldPath: '$.metadata.properties',
+        ...(isFda
+          ? {
+              severityOverride: 'error',
+              specRefOverride: 'US FDA Premarket Cybersecurity §V.B (End-of-Support)',
+            }
+          : {}),
+      },
     );
   }
 
@@ -401,7 +458,10 @@ export function validateSbom(
       findings,
       'CRA-003',
       'Missing Coordinated Vulnerability Disclosure (CVD) security-contact reference on root product.',
-      { fieldPath: '$.metadata.component.externalReferences' },
+      {
+        fieldPath: '$.metadata.component.externalReferences',
+        ...(isFda ? { specRefOverride: 'US FDA 510(k) Coordinated Vulnerability Disclosure' } : {}),
+      },
     );
   }
 
@@ -410,14 +470,19 @@ export function validateSbom(
   for (const match of kevMatches) {
     const mitigated = match.vexStatus === 'not_affected' || match.vexStatus === 'fixed';
     if (!mitigated && (match.entry.cisaKev || match.entry.severity === 'CRITICAL')) {
+      const isCatalogAdvisory = match.matchConfidence === 'cisa-catalog-product';
       pushFinding(
         findings,
         'CRA-004',
-        `${match.entry.cisaKev ? '[CISA KEV] ' : ''}${match.entry.cveId} (CVSS ${match.entry.cvss}) affects ${match.componentName}@${match.componentVersion} with no VEX mitigation. ${match.entry.recommendedAction}`,
+        isCatalogAdvisory
+          ? `[CISA KEV Catalog Advisory] ${match.entry.cveId} lists product "${match.entry.packageName}" (version range not in CISA JSON). Verify ${match.componentName}@${match.componentVersion} and record VEX status.`
+          : `${match.entry.cisaKev ? '[CISA KEV] ' : ''}${match.entry.cveId} (CVSS ${match.entry.cvss}) affects ${match.componentName}@${match.componentVersion} with no VEX mitigation. ${match.entry.recommendedAction}`,
         {
           componentRef: match.componentRef,
           componentName: match.componentName,
           fieldPath: '$.vulnerabilities',
+          ...(isCatalogAdvisory ? { severityOverride: 'info' } : {}),
+          ...(isFda ? { specRefOverride: 'US FDA 510(k) Known Exploited Vulnerability Assessment' } : {}),
         },
       );
     }
@@ -428,16 +493,17 @@ export function validateSbom(
   const infos = findings.filter((f) => f.severity === 'info').length;
   const autoFixableCount = findings.filter((f) => f.autoFixable).length;
 
-  const failedRuleIds = new Set(findings.map((f) => f.ruleId));
+  const failedRuleIds = new Set(findings.filter((f) => f.severity !== 'info').map((f) => f.ruleId));
   const totalRulesEvaluated = BSI_CRA_RULES.length;
   const passedRules = totalRulesEvaluated - failedRuleIds.size;
 
-  // Weighted rule-based score (0-100): each failing error rule deducts 6 pts, warning rule deducts 2 pts
   let deductions = 0;
   for (const id of failedRuleIds) {
-    const rule = RULE_BY_ID.get(id);
-    if (!rule) continue;
-    deductions += rule.severity === 'error' ? 6 : rule.severity === 'warning' ? 2 : 1;
+    const ruleFindings = findings.filter((f) => f.ruleId === id);
+    const hasError = ruleFindings.some((f) => f.severity === 'error');
+    const hasWarning = ruleFindings.some((f) => f.severity === 'warning');
+    if (hasError) deductions += 6;
+    else if (hasWarning) deductions += 2;
   }
   const score = Math.max(0, Math.min(100, 100 - deductions));
 
@@ -471,7 +537,7 @@ export function reportToSarif(report: ValidationReport, artifactUri = 'sbom.json
         tool: {
           driver: {
             name: 'AnnexSeal',
-            version: '1.0.0',
+            version: '1.1.0',
             informationUri: 'https://annexseal.pages.dev',
             rules: BSI_CRA_RULES.map((r) => ({
               id: r.id,

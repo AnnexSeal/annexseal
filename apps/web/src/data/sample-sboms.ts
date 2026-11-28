@@ -257,3 +257,76 @@ export const SAMPLE_PRESETS: readonly SamplePreset[] = [
     ),
   },
 ];
+
+export const DIFF_DEMO_CANDIDATE_JSON = JSON.stringify(
+  {
+    bomFormat: 'CycloneDX',
+    specVersion: '1.6',
+    serialNumber: 'urn:uuid:88888888-2222-4333-8444-999999999999',
+    version: 1,
+    metadata: {
+      timestamp: '2026-11-28T10:00:00Z',
+      supplier: {
+        name: 'EuroEdge GmbH',
+        url: ['https://euroedge.eu'],
+        contact: [{ email: 'psirt@euroedge.eu' }],
+      },
+      component: {
+        type: 'application',
+        'bom-ref': 'gateway-firmware',
+        name: 'edge-gateway-firmware',
+        version: '2.4.2',
+      },
+    },
+    components: [
+      {
+        type: 'library',
+        'bom-ref': 'pkg-lodash',
+        name: 'lodash',
+        version: '4.17.21',
+        purl: 'pkg:npm/lodash@4.17.21',
+        licenses: [{ license: { id: 'MIT' } }],
+      },
+      {
+        type: 'library',
+        'bom-ref': 'pkg-axios',
+        name: 'axios',
+        version: '1.7.7',
+        purl: 'pkg:npm/axios@1.7.7',
+        licenses: [{ license: { id: 'MIT' } }],
+      },
+      {
+        type: 'library',
+        'bom-ref': 'pkg-openssl',
+        name: 'openssl',
+        version: '3.0.15',
+        purl: 'pkg:generic/openssl@3.0.15',
+        licenses: [{ license: { id: 'Apache-2.0' } }],
+      },
+      {
+        type: 'library',
+        'bom-ref': 'pkg-chalk',
+        name: 'chalk',
+        version: '5.3.0',
+        purl: 'pkg:npm/chalk@5.3.0',
+        licenses: [{ license: { id: 'AGPL-3.0-only' } }],
+      },
+      {
+        type: 'library',
+        'bom-ref': 'pkg-express',
+        name: 'express',
+        version: '4.21.1',
+        purl: 'pkg:npm/express@4.21.1',
+        licenses: [{ license: { id: 'MIT' } }],
+      },
+    ],
+    dependencies: [
+      {
+        ref: 'gateway-firmware',
+        dependsOn: ['pkg-lodash', 'pkg-axios', 'pkg-openssl', 'pkg-chalk', 'pkg-express'],
+      },
+    ],
+  },
+  null,
+  2,
+);

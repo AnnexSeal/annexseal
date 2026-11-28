@@ -1,9 +1,13 @@
 import {
+  analyzeLicensePolicy,
+  computeSha512Hex,
   createAnnexViiBundle,
+  diffSboms,
   generateCsaf20Vex,
   generateEnisaSrpDossier,
   generateOpenVex,
   healSbom,
+  mergeSboms,
   parseSbomString,
   reportToSarif,
   validateSbom,
@@ -12,6 +16,8 @@ import {
   type ComplianceProfile,
   type EnisaSrpInput,
   type HealOptions,
+  type LicensePolicyOptions,
+  type SbomMergeOptions,
   type VexStatementInput,
 } from '@annexseal/core';
 
@@ -55,6 +61,31 @@ export type WorkerRequest =
       id: number;
       type: 'enisa-dossier';
       input: EnisaSrpInput;
+    }
+  | {
+      id: number;
+      type: 'diff';
+      beforeText: string;
+      afterText: string;
+      beforeLabel?: string;
+      afterLabel?: string;
+    }
+  | {
+      id: number;
+      type: 'merge';
+      sbomTexts: string[];
+      options: SbomMergeOptions;
+    }
+  | {
+      id: number;
+      type: 'license-policy';
+      sbomText: string;
+      options: LicensePolicyOptions;
+    }
+  | {
+      id: number;
+      type: 'hash-artifacts';
+      files: Array<{ name: string; bytes: ArrayBuffer }>;
     };
 
 export type WorkerResponse =
@@ -139,6 +170,37 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     if (req.type === 'enisa-dossier') {
       const dossier = generateEnisaSrpDossier(req.input);
       self.postMessage({ id: req.id, ok: true, data: dossier } satisfies WorkerResponse);
+      return;
+    }
+
+    if (req.type === 'diff') {
+      const before = parseSbomString(req.beforeText);
+      const after = parseSbomString(req.afterText);
+      const result = diffSboms(before, after, req.beforeLabel, req.afterLabel);
+      self.postMessage({ id: req.id, ok: true, data: result } satisfies WorkerResponse);
+      return;
+    }
+
+    if (req.type === 'merge') {
+      const parsed = req.sbomTexts.map((txt) => parseSbomString(txt));
+      const result = mergeSboms(parsed, req.options);
+      self.postMessage({ id: req.id, ok: true, data: result } satisfies WorkerResponse);
+      return;
+    }
+
+    if (req.type === 'license-policy') {
+      const sbom = parseSbomString(req.sbomText);
+      const report = analyzeLicensePolicy(sbom, req.options);
+      self.postMessage({ id: req.id, ok: true, data: report } satisfies WorkerResponse);
+      return;
+    }
+
+    if (req.type === 'hash-artifacts') {
+      const hashes: Record<string, string> = {};
+      for (const file of req.files) {
+        hashes[file.name] = computeSha512Hex(new Uint8Array(file.bytes));
+      }
+      self.postMessage({ id: req.id, ok: true, data: { hashes } } satisfies WorkerResponse);
       return;
     }
   } catch (err) {

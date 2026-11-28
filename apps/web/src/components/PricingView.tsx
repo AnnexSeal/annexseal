@@ -62,11 +62,11 @@ export function PricingView({
                 Unlimited offline validation, SARIF CI gates, and auditor bundle verification.
               </div>
               <ul className="price-list">
-                <li>✓ All 26 BSI TR-03183-2 v2.1.0 &amp; EU CRA rules</li>
-                <li>✓ SARIF 2.1.0 &amp; JSON validation reports</li>
-                <li>✓ Offline CISA KEV vulnerability matching</li>
-                <li>✓ Live Auto-Heal diff &amp; manifest preview</li>
-                <li>✓ Free offline Annex VII ZIP Ed25519 verifier</li>
+                <li>✓ BSI v2.1.0, EU CRA, US FDA 510(k) &amp; CISA 2025 profiles</li>
+                <li>✓ Full 1,800+ official offline CISA KEV scanner &amp; SARIF 2.1.0</li>
+                <li>✓ SBOM Release Diff + Copyleft License Policy Gate</li>
+                <li>✓ EU CRA Annex III / IV Product Risk Classifier Wizard</li>
+                <li>✓ Free offline Annex VII ZIP Ed25519 tamper verifier</li>
               </ul>
             </div>
             <button type="button" className="btn" onClick={onOpenWorkbench}>
@@ -92,9 +92,9 @@ export function PricingView({
                 For SaaS, IoT &amp; embedded engineering teams shipping CRA-compliant releases.
               </div>
               <ul className="price-list">
-                <li>✓ Deterministic SBOM Auto-Healer (CDX 1.4/1.5 → 1.6)</li>
-                <li>✓ Lossless CycloneDX 1.6 ↔ SPDX 3.0.1 converter</li>
-                <li>✓ Real lockfile &amp; local artifact SHA-512 enrichment</li>
+                <li>✓ Auto-Healer (CDX JSON/XML &amp; SPDX TV → 1.6 / 3.0.1)</li>
+                <li>✓ Multi-SBOM Merger &amp; PURL deduplicator (firmware + app)</li>
+                <li>✓ 11 lockfile ecosystems + browser/CLI binary SHA-512</li>
                 <li>✓ Offline OpenVEX v0.2.0 &amp; CSAF 2.0 VEX export</li>
                 <li>✓ Ed25519-signed 10-Year Annex VII ZIP packager</li>
                 <li>✓ ENISA SRP 24h / 72h / 14d manual portal dossiers</li>

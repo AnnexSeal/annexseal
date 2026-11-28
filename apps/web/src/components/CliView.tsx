@@ -7,29 +7,25 @@ const SNIPPETS: Record<SnippetTab, { title: string; subtitle: string; code: stri
   npx: {
     title: 'Zero-Install CLI (npm / npx)',
     subtitle: 'Runs 100% locally on Linux, macOS, and Windows — zero telemetry or phone-home.',
-    code: `# 1. Free BSI TR-03183-2 v2.1.0 & Offline KEV Gate (outputs SARIF 2.1.0)
-npx annexseal validate sbom.json --format sarif -o cra.sarif --fail-on-error
+    code: `# 1. Free BSI TR-03183-2 v2.1.0, US FDA 510(k), or CISA 2025 Gate (JSON/XML/SPDX-TV)
+npx annexseal validate sbom.xml --profile bsi-tr-03183-2-v2.1 --format sarif -o cra.sarif --fail-on-error
+npx annexseal validate medtech-sbom.json --profile us-fda-510k --fail-on-error
 
-# 2. Pro: Auto-heal CycloneDX 1.4/1.5 -> 1.6 with real lockfile + dist SHA-512 digests
+# 2. Free Release Diff (version drift, copyleft escalations & KEV regressions)
+npx annexseal diff release-v1.json release-v2.json --format markdown --fail-on-new-kev --fail-on-copyleft
+
+# 3. Free Copyleft License Gate & EU CRA Annex III/IV Risk Classifier
+npx annexseal licenses sbom.json --block-strong-copyleft --block-source-available
+npx annexseal classify --category annex-iii-c2-firewalls-ids
+
+# 4. Pro: Merge heterogeneous SBOMs (firmware + backend + mobile) & Auto-Heal with 11 lockfiles
 export ANNEXSEAL_LICENSE_KEY="ANX1.<payload>.<ed25519-sig>"
-npx annexseal heal sbom.json \\
-  --lockfile package-lock.json \\
-  --artifacts-dir ./dist \\
-  --supplier "EuroEdge GmbH" --email psirt@euroedge.eu \\
-  -o sbom-bsi-1.6.json
+npx annexseal merge firmware.spdx backend.xml mobile.json --product "EdgeSuite" --version 3.0.0 -o unified.json
+npx annexseal heal unified.json --lockfile pnpm-lock.yaml --artifacts-dir ./dist -o sbom-bsi-1.6.json
 
-# 3. Pro: Lossless conversion to SPDX 3.0.1 JSON-LD
-npx annexseal convert sbom-bsi-1.6.json --to spdx-3.0.1 -o sbom-spdx-3.0.1.jsonld
-
-# 4. Pro: Seal Ed25519-signed 10-Year CRA Annex VII Archive
-npx annexseal pack sbom-bsi-1.6.json \\
-  --manufacturer "EuroEdge GmbH" \\
-  --address "Berlin, Germany" \\
-  --email psirt@euroedge.eu \\
-  -o release-annex-vii.zip
-
-# 5. Free: Independent Auditor Tamper Verification (0 network calls)
-npx annexseal verify release-annex-vii.zip`,
+# 5. Pro: Seal Ed25519-signed 10-Year CRA Annex VII Archive & Free Auditor Verify
+npx annexseal pack sbom-bsi-1.6.json --manufacturer "EuroEdge GmbH" --address "Berlin, DE" --email psirt@euroedge.eu -o annex-vii.zip
+npx annexseal verify annex-vii.zip`,
   },
   action: {
     title: 'GitHub Actions Marketplace Gate & Release Packager',
@@ -44,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: AnnexSeal BSI v2.1.0 Gate & Annex VII Seal
-        uses: AnnexSeal/annexseal@v1.0.1
+        uses: AnnexSeal/annexseal@v1.1.0
         with:
           sbom-path: dist/sbom.json
           lockfile-path: package-lock.json
@@ -153,7 +149,7 @@ export function CliView({ onOpenPricing }: { onOpenPricing: () => void }) {
                 View on npm ↗
               </a>
               <a
-                href={`${BRAND.githubRepo}/releases/tag/v1.0.1`}
+                href={`${BRAND.githubRepo}/releases`}
                 target="_blank"
                 rel="noreferrer"
                 className="btn btn-sm"
@@ -194,8 +190,26 @@ export function CliView({ onOpenPricing }: { onOpenPricing: () => void }) {
                 <tr>
                   <td><code>annexseal validate &lt;sbom&gt;</code></td>
                   <td><span className="free-tag">Free</span></td>
-                  <td>Validate 26 BSI v2.1.0 &amp; CRA rules; output table, JSON, Markdown, or SARIF 2.1.0</td>
+                  <td>Validate BSI v2.1.0, EU CRA, US FDA 510(k), CISA 2025, or NTIA (JSON, XML, <code>.spdx</code>)</td>
                   <td><code>0</code> pass • <code>1</code> error with <code>--fail-on-error</code></td>
+                </tr>
+                <tr>
+                  <td><code>annexseal diff &lt;a&gt; &lt;b&gt;</code></td>
+                  <td><span className="free-tag">Free</span></td>
+                  <td>Release diff: added/removed components, copyleft escalations, new/resolved KEVs, Markdown</td>
+                  <td><code>0</code> clean • <code>1</code> drift on <code>--fail-on-*</code></td>
+                </tr>
+                <tr>
+                  <td><code>annexseal licenses &lt;sbom&gt;</code></td>
+                  <td><span className="free-tag">Free</span></td>
+                  <td>Offline copyleft &amp; restricted license CI gate (GPL/AGPL/LGPL/SSPL/unknown allow/deny)</td>
+                  <td><code>0</code> pass • <code>1</code> policy violation</td>
+                </tr>
+                <tr>
+                  <td><code>annexseal classify</code></td>
+                  <td><span className="free-tag">Free</span></td>
+                  <td>EU CRA Annex III (Class I/II) &amp; Annex IV statutory product risk &amp; Notified Body classifier</td>
+                  <td><code>0</code> classified</td>
                 </tr>
                 <tr>
                   <td><code>annexseal verify &lt;bundle.zip&gt;</code></td>
@@ -204,9 +218,15 @@ export function CliView({ onOpenPricing }: { onOpenPricing: () => void }) {
                   <td><code>0</code> valid • <code>1</code> tampered/invalid</td>
                 </tr>
                 <tr>
+                  <td><code>annexseal merge &lt;a&gt; &lt;b&gt;... -o &lt;out&gt;</code></td>
+                  <td><span className="pro-tag">Pro</span></td>
+                  <td>Merge 2..N heterogeneous SBOMs with PURL dedupe, hash union &amp; dependency rewrite</td>
+                  <td><code>0</code> merged • <code>2</code> license required</td>
+                </tr>
+                <tr>
                   <td><code>annexseal heal &lt;sbom&gt; -o &lt;out&gt;</code></td>
                   <td><span className="pro-tag">Pro</span></td>
-                  <td>Upgrade CDX 1.4/1.5 → 1.6 or SPDX 3.0.1, decode lockfile SHA-512, fix graph (or <code>--demo</code>)</td>
+                  <td>Upgrade to CDX 1.6 / SPDX 3.0.1, decode SHA-512 across 11 lockfiles + local artifacts</td>
                   <td><code>0</code> healed • <code>2</code> license required</td>
                 </tr>
                 <tr>

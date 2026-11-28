@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { BUILTIN_KEV_FEED_VERSION } from '@annexseal/core';
+import { CISA_KEV_CATALOG_VERSION, CISA_KEV_TOTAL_COUNT } from '@annexseal/core';
 import { PricingView } from './PricingView.js';
+import type { WorkbenchTab } from './WorkbenchView.js';
 
 interface OverviewViewProps {
-  onOpenWorkbench: (tab?: 'inspect' | 'heal' | 'vex' | 'pack' | 'enisa') => void;
+  onOpenWorkbench: (tab?: WorkbenchTab) => void;
   onOpenCli: () => void;
   onOpenPricing: () => void;
   onOpenLicenseModal: () => void;
@@ -33,10 +34,11 @@ export function OverviewView({
             </h1>
             <p className="hero-lead">
               Free linters only tell you your SBOM failed <strong>BSI TR-03183-2 v2.1.0</strong>.
-              AnnexSeal deterministically upgrades CycloneDX 1.4/1.5 &amp; SPDX 2.3 into compliant{' '}
-              <strong>CycloneDX 1.6 / SPDX 3.0.1</strong> with real lockfile <code>SHA-512</code>{' '}
-              digests, offline CISA KEV VEX triage, and <code>Ed25519</code>-signed release bundles
-              — with <strong>0 bytes leaving your machine</strong>.
+              AnnexSeal deterministically upgrades CycloneDX JSON/XML &amp; SPDX 2.3/Tag-Value into
+              strict <strong>CycloneDX 1.6 / SPDX 3.0.1</strong> across <strong>11 lockfile
+              ecosystems</strong>, scans all <strong>{CISA_KEV_TOTAL_COUNT.toLocaleString()} official
+              CISA KEVs</strong> offline, enforces copyleft/FDA/CISA gates, and seals{' '}
+              <code>Ed25519</code>-signed release bundles — with <strong>0 bytes egress</strong>.
             </p>
 
             <div className="hero-cta-row">
@@ -71,16 +73,16 @@ export function OverviewView({
 
             <div className="hero-stats">
               <div>
-                <div className="hero-stat-num">26 Rules</div>
-                <div className="hero-stat-label">BSI TR-03183-2 v2.1.0</div>
+                <div className="hero-stat-num">{CISA_KEV_TOTAL_COUNT.toLocaleString()} KEVs</div>
+                <div className="hero-stat-label">Official Offline CISA Catalog</div>
               </div>
               <div>
-                <div className="hero-stat-num">0 Bytes</div>
-                <div className="hero-stat-label">CSP connect-src &apos;none&apos;</div>
+                <div className="hero-stat-num">11 Lockfiles</div>
+                <div className="hero-stat-label">CDX JSON/XML + SPDX TV/3.0.1</div>
               </div>
               <div>
-                <div className="hero-stat-num">Ed25519</div>
-                <div className="hero-stat-label">10-Yr Tamper-Proof Seal</div>
+                <div className="hero-stat-num">5 Profiles</div>
+                <div className="hero-stat-label">BSI • CRA • FDA 510(k) • CISA</div>
               </div>
             </div>
           </div>
@@ -174,51 +176,55 @@ export function OverviewView({
           <div className="feature-grid">
             <div className="feature-card">
               <div className="feature-icon">01</div>
-              <h3>Deterministic SBOM Auto-Healer &amp; Converter</h3>
+              <h3>Auto-Healer, XML/SPDX-TV &amp; 11 Lockfile Ecosystems</h3>
               <p>
-                Automatically upgrades legacy CycloneDX 1.4/1.5 &amp; deprecated SPDX 2.3 into
-                strict <strong>CycloneDX 1.6</strong> or <strong>SPDX 3.0.1 JSON-LD</strong>.
-                Decodes real <code>SHA-512</code> hashes from <code>package-lock.json</code>,
-                enriches <code>Cargo.lock</code> / <code>go.sum</code> / <code>requirements.txt</code>{' '}
-                / <code>pom.xml</code>, normalizes SPDX licenses, and repairs broken dependency edges.
+                Parses <strong>CycloneDX JSON/XML</strong> &amp; <strong>SPDX JSON/Tag-Value</strong>{' '}
+                and upgrades them to strict <strong>CycloneDX 1.6</strong> or{' '}
+                <strong>SPDX 3.0.1 JSON-LD</strong>. Decodes real <code>SHA-512</code> digests from{' '}
+                <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>yarn.lock</code>,{' '}
+                <code>Cargo.lock</code>, <code>go.sum</code>, <code>poetry.lock</code>,{' '}
+                <code>uv.lock</code>, <code>pom.xml</code>, <code>composer.lock</code>,{' '}
+                <code>Gemfile.lock</code>, <code>packages.lock.json</code>, or browser-local binaries.
               </p>
-              <div className="feature-meta">Fixes 46+ BSI §5.2 / §5.3 errors in &lt;50ms locally</div>
+              <div className="feature-meta">Real binary + lockfile SHA-512 in &lt;50ms locally</div>
             </div>
 
             <div className="feature-card">
               <div className="feature-icon">02</div>
-              <h3>Air-Gapped CISA KEV &amp; OpenVEX / CSAF 2.0</h3>
+              <h3>{CISA_KEV_TOTAL_COUNT.toLocaleString()}-CVE Offline CISA KEV + OpenVEX / CSAF 2.0</h3>
               <p>
-                Matches shipped components against an offline CISA KEV &amp; critical CVE snapshot (
-                <code>{BUILTIN_KEV_FEED_VERSION}</code>, extendable via <code>--kev-db</code>).
-                Document unreachable firmware flaws with standard <code>not_affected</code> VEX
-                justifications and export <strong>OpenVEX v0.2.0</strong> + <strong>CSAF 2.0</strong>.
+                Ships the entire official CISA Known Exploited Vulnerabilities catalog (
+                <code>v{CISA_KEV_CATALOG_VERSION}</code>) plus curated exact-semver OSS/embedded
+                rules — extendable via <code>--kev-db</code>. Clear unreachable CVEs with{' '}
+                <code>not_affected</code> justifications and export <strong>OpenVEX v0.2.0</strong>{' '}
+                &amp; <strong>CSAF 2.0</strong>.
               </p>
-              <div className="feature-meta">Zero outbound API calls • Weekly KEV index refresh</div>
+              <div className="feature-meta">Zero outbound API calls • Weekly KEV catalog sync</div>
             </div>
 
             <div className="feature-card">
               <div className="feature-icon">03</div>
-              <h3>Ed25519-Signed 10-Year Annex VII Archive</h3>
+              <h3>Multi-SBOM Release Diff &amp; Heterogeneous Merger</h3>
               <p>
-                Compiles all 8 statutory EU CRA Annex VII components into a reproducible{' '}
-                <code>.zip</code>: both SBOM formats, VEX, SARIF 2.1.0, print-ready Auditor HTML/PDF
-                Report, EU Declaration of Conformity (Annex V), and SHA-256 <code>MANIFEST.json</code>{' '}
-                signed with <code>Ed25519</code>. Auditors verify bundles for free offline.
+                Compare <code>v1</code> vs <code>v2</code> SBOMs to surface added/removed packages,
+                upgraded/downgraded versions, <strong>copyleft license escalations</strong> (MIT →
+                AGPL/GPL), and newly introduced KEVs. Merge firmware + backend + mobile SBOMs with
+                full PURL deduplication and rewritten dependency graphs.
               </p>
-              <div className="feature-meta">Tamper-evident 10-year retention per CRA Art. 13(13)</div>
+              <div className="feature-meta">PR-ready Markdown diff + unified commercial product BOM</div>
             </div>
 
             <div className="feature-card">
               <div className="feature-icon">04</div>
-              <h3>ENISA SRP 24h / 72h / 14d Manual Portal Dossier</h3>
+              <h3>EU CRA Classifier, Copyleft Gate &amp; US FDA 510(k)</h3>
               <p>
-                ENISA&apos;s Single Reporting Platform (<code>portal.cra-srp.enisa.europa.eu</code>)
-                launched Sep 11, 2026 with <strong>manual EU Login web forms only (no API)</strong>.
-                AnnexSeal computes statutory UTC deadlines and generates copy-ready dossiers mapped
-                field-for-field to all 5 SRP portal sections.
+                Classify products against statutory <strong>EU CRA Annex III (Class I / II)</strong>{' '}
+                &amp; <strong>Annex IV</strong> to check Module A vs Notified Body rules. Enforce{' '}
+                <strong>AGPL/GPL/SSPL copyleft policy gates</strong> and validate against{' '}
+                <strong>US FDA 510(k) MedTech</strong> &amp; <strong>CISA 2025</strong> profiles
+                alongside BSI v2.1.0, 10-Yr Annex VII ZIP seals, and ENISA SRP 24h/72h/14d dossiers.
               </p>
-              <div className="feature-meta">Pre-filled directly from active unmitigated SBOM CVEs</div>
+              <div className="feature-meta">One air-gapped workbench for EU + US regulatory audits</div>
             </div>
           </div>
         </div>
@@ -248,43 +254,43 @@ export function OverviewView({
               </thead>
               <tbody>
                 <tr>
-                  <td>BSI TR-03183-2 v2.1.0 validation + SARIF 2.1.0</td>
-                  <td>✓ Reports errors</td>
-                  <td>✓ Cloud hosted</td>
+                  <td>Multi-Regulation (BSI v2.1.0 + EU CRA + US FDA 510(k) + CISA 2025)</td>
+                  <td>Partial / single format</td>
+                  <td>Enterprise add-on</td>
                   <td className="hl" style={{ color: 'var(--emerald-soft)', fontWeight: 700 }}>
-                    ✓ Free Forever (Offline)
+                    ✓ All 5 Profiles Free Offline
                   </td>
                 </tr>
                 <tr>
-                  <td>Deterministic CDX 1.4/1.5 → 1.6 &amp; SPDX 3.0.1 Auto-Heal</td>
+                  <td>Deterministic Auto-Heal (CDX JSON/XML &amp; SPDX TV → 1.6 / 3.0.1)</td>
                   <td style={{ color: 'var(--text-dim)' }}>✕ Manual JSON fixes</td>
                   <td>Partial</td>
                   <td className="hl" style={{ color: 'var(--emerald-soft)', fontWeight: 700 }}>
-                    ✓ 1-Click + Lockfile SHA-512
+                    ✓ 1-Click + 11 Lockfiles &amp; Binaries
                   </td>
                 </tr>
                 <tr>
-                  <td>Zero-Egress / Air-Gapped (0 bytes uploaded)</td>
-                  <td>✓ Local CLI only</td>
+                  <td>Multi-SBOM Diff, Merger &amp; Copyleft License Gate (AGPL/GPL/SSPL)</td>
+                  <td style={{ color: 'var(--text-dim)' }}>✕ Separate tools</td>
+                  <td>€300+/mo add-on</td>
+                  <td className="hl" style={{ color: 'var(--emerald-soft)', fontWeight: 700 }}>
+                    ✓ Built-In Air-Gapped
+                  </td>
+                </tr>
+                <tr>
+                  <td>Full 1,800+ Offline CISA KEV + OpenVEX/CSAF + CRA Classifier</td>
+                  <td style={{ color: 'var(--text-dim)' }}>Requires internet API</td>
                   <td style={{ color: 'var(--red)' }}>✕ Cloud upload required</td>
                   <td className="hl" style={{ color: 'var(--emerald-soft)', fontWeight: 700 }}>
                     ✓ CSP Locked Web + Offline CLI
                   </td>
                 </tr>
                 <tr>
-                  <td>Ed25519-Signed 10-Year Annex VII ZIP + Free Verifier</td>
+                  <td>Ed25519-Signed 10-Year Annex VII ZIP + Unlimited Products</td>
                   <td style={{ color: 'var(--text-dim)' }}>✕</td>
-                  <td>Vendor lock-in</td>
-                  <td className="hl" style={{ color: 'var(--emerald-soft)', fontWeight: 700 }}>
-                    ✓ Portable Open Archive
-                  </td>
-                </tr>
-                <tr>
-                  <td>Unlimited Products &amp; Repositories</td>
-                  <td>✓</td>
                   <td style={{ color: 'var(--amber)' }}>10–50 product caps</td>
                   <td className="hl" style={{ color: 'var(--emerald-soft)', fontWeight: 700 }}>
-                    ✓ Unlimited Products
+                    ✓ Portable Archive • Unlimited
                   </td>
                 </tr>
               </tbody>

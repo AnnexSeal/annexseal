@@ -1,12 +1,16 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BSI_CRA_RULES, BUILTIN_KEV_INDEX } from '../../../packages/core/dist/index.js';
+import {
+  BSI_CRA_RULES,
+  BUILTIN_KEV_INDEX,
+  CISA_KEV_TOTAL_COUNT,
+} from '../../../packages/core/dist/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = resolve(__dirname, '../dist');
 const SITE = 'https://annexseal.pages.dev';
-const TODAY = '2026-11-24';
+const TODAY = '2026-11-28';
 
 function esc(str) {
   return String(str)
@@ -375,6 +379,179 @@ const GUIDES = [
       'Resolves Maven groupId:artifactId:version coordinates into canonical pkg:maven/ PURLs and repo1.maven.org JAR URIs.',
     ],
     cli: 'npx annexseal heal app-sbom.json --lockfile requirements.txt -o app-bsi-1.6.json',
+  },
+  {
+    slug: 'offline-sbom-diff-copyleft-kev-drift',
+    title: 'Offline SBOM Release Diff: Catch Version Bumps, Copyleft Escalations & New CISA KEVs',
+    description:
+      'Compare v1 vs v2 CycloneDX or SPDX SBOMs completely offline in CI/CD or browser to detect MIT-to-AGPL license escalations, newly introduced KEVs, and BSI score drift.',
+    h2: 'Why Every Release Pipeline Needs a Deterministic SBOM Diff Gate',
+    bullets: [
+      'Detects added, removed, upgraded, and downgraded components even across heterogeneous formats (CycloneDX JSON/XML vs SPDX 2.3/3.0.1/Tag-Value).',
+      'Automatically flags copyleft license escalations (e.g., MIT → AGPL-3.0-only or Apache-2.0 → SSPL-1.0) before shipping proprietary firmware.',
+      'Outputs PR-ready Markdown diff summaries and non-zero CI exit codes via --fail-on-new-kev and --fail-on-copyleft.',
+    ],
+    cli: 'npx annexseal diff release-v1.json release-v2.json --format markdown --fail-on-new-kev --fail-on-copyleft',
+  },
+  {
+    slug: 'merge-multiple-sboms-deduplicate-purl',
+    title: 'Merge Multiple SBOMs (Firmware + Backend + Mobile) With PURL Deduplication Offline',
+    description:
+      'Combine 2 to N CycloneDX JSON/XML and SPDX 2.3/3.0.1/Tag-Value SBOMs into one unified commercial product SBOM with deduplicated PURLs and rewritten dependency graphs.',
+    h2: 'Unified EU CRA Product SBOM Assembly Without Cloud SaaS',
+    bullets: [
+      'Ingests heterogeneous subsystem SBOMs (Yocto firmware SPDX, Go backend CycloneDX XML, web UI npm CycloneDX JSON) in one command.',
+      'Deduplicates shared components by canonical PURL while preserving and unioning SHA-512 hashes, licenses, and external references.',
+      'Rewrites colliding bom-ref IDs and preserves full recursive dependency graphs under a single commercial product root.',
+    ],
+    cli: 'npx annexseal merge firmware.spdx backend.xml ui.json --product "EdgeSuite" --version 3.0.0 -o unified-cdx-1.6.json',
+  },
+  {
+    slug: 'eu-cra-annex-iii-annex-iv-product-classifier',
+    title: 'EU CRA Annex III (Class I & II) & Annex IV Critical Product Classifier Guide',
+    description:
+      'Interactive guide and CLI classifier for Regulation (EU) 2024/2847 Annex III & IV: determine if your product uses Module A self-assessment or requires a Notified Body.',
+    h2: 'Mapping Products to EU CRA Conformity Assessment Modules (Art. 32)',
+    bullets: [
+      'Default products (~90% of software/hardware): Eligible for internal control self-assessment (Module A) with full Annex VII archive.',
+      'Important Class I (IAM, browsers, password managers, SIEM, OS, routers, industrial controllers): Module A permitted only when harmonised standards are applied in full.',
+      'Important Class II (hypervisors, container runtimes, firewalls, IDS/IPS, tamper-resistant MCUs) & Critical Annex IV (HSMs, smartcards): Mandatory third-party Notified Body or EUCC certification.',
+    ],
+    cli: 'npx annexseal classify --category annex-iii-c2-firewalls-ids',
+  },
+  {
+    slug: 'us-fda-510k-medtech-sbom-validator',
+    title: 'US FDA 510(k) Premarket Cybersecurity SBOM Validator & End-of-Support Gate',
+    description:
+      'Validate medical device SBOMs offline against US FDA Premarket Cybersecurity Guidance: mandatory End-of-Support (EoS) dates, SHA-256/512 integrity hashes, and CISA KEV assessment.',
+    h2: 'Single Air-Gapped Tool for Dual EU CRA + US FDA 510(k) MedTech Submissions',
+    bullets: [
+      'Enforces mandatory End-of-Support (EoS) declaration as a hard error under the us-fda-510k validation profile.',
+      'Verifies component cryptographic integrity hashes (SHA-256 or SHA-512), PURL/CPE identifiers, and Coordinated Vulnerability Disclosure contacts.',
+      'Cross-checks shipped software components against all official offline CISA KEV entries with zero cloud exposure of regulated device BOMs.',
+    ],
+    cli: 'npx annexseal validate medtech-sbom.json --profile us-fda-510k --format sarif -o fda-510k.sarif --fail-on-error',
+  },
+  {
+    slug: 'cisa-2025-sbom-minimum-elements-validator',
+    title: 'CISA 2025 SBOM Minimum Elements Offline Validator & Auto-Healer',
+    description:
+      'Verify US federal and enterprise software supply-chain SBOMs against CISA 2025 Minimum Elements (component hashes, licenses, dependency relationships, tooling, and timestamps).',
+    h2: 'Enforcing CISA 2025 Minimum Elements Locally in CI/CD',
+    bullets: [
+      'Validates author/creator contact, ISO 8601 UTC timestamp, component supplier, version, PURL/CPE, SHA-256/512 hashes, licenses, and dependency edges.',
+      'Auto-heals missing fields from 11 ecosystem lockfiles and emits compliant CycloneDX 1.6 or SPDX 3.0.1 JSON-LD.',
+    ],
+    cli: 'npx annexseal validate sbom.json --profile cisa-2025-min --fail-on-error',
+  },
+  {
+    slug: 'cyclonedx-xml-to-1-6-json-converter',
+    title: 'Convert Legacy CycloneDX XML (1.4 / 1.5) to Strict BSI v2.1.0 CycloneDX 1.6 JSON',
+    description:
+      'Zero-dependency CycloneDX XML parser and offline upgrader for Maven, Gradle, .NET, and C/C++ SBOM pipelines migrating to BSI TR-03183-2 v2.1.0.',
+    h2: 'Upgrading Enterprise Maven & .NET XML SBOMs Offline',
+    bullets: [
+      'Parses CycloneDX 1.4, 1.5, and 1.6 XML documents including nested components, hashes, licenses, externalReferences, and dependency graphs.',
+      'Auto-heals missing BSI v2.1.0 metadata and emits strict CycloneDX 1.6 JSON or SPDX 3.0.1 JSON-LD with zero external cloud calls.',
+    ],
+    cli: 'npx annexseal heal bom.xml --to cyclonedx-1.6 --lockfile pom.xml -o bom-bsi-1.6.json',
+  },
+  {
+    slug: 'spdx-tag-value-to-spdx-3-0-1-converter',
+    title: 'Convert SPDX 2.2 / 2.3 Tag-Value (.spdx) Files to SPDX 3.0.1 JSON-LD & CycloneDX 1.6',
+    description:
+      'Parse Yocto, BitBake, and C/C++ SPDX Tag-Value (.spdx) text files completely offline and convert them to strict BSI TR-03183-2 v2.1.0 SPDX 3.0.1 JSON-LD.',
+    h2: 'Modernizing Legacy .spdx Tag-Value Firmware Exports',
+    bullets: [
+      'Extracts PackageName, SPDXID, PackageVersion, PackageChecksum, PackageLicenseDeclared, ExternalRef PURLs, and Relationship DEPENDS_ON edges.',
+      'Losslessly converts deprecated .spdx files into BSI-compliant SPDX 3.0.1 JSON-LD or CycloneDX 1.6 JSON.',
+    ],
+    cli: 'npx annexseal convert yocto-image.spdx --to spdx-3.0.1 -o yocto-spdx-3.0.1.jsonld',
+  },
+  {
+    slug: 'pnpm-lock-yarn-lock-sha512-sbom-enrichment',
+    title: 'Decode Real SHA-512 Hashes From pnpm-lock.yaml & yarn.lock for BSI TR-03183-2',
+    description:
+      'Automatically extract verified SRI sha512 integrity digests from pnpm-lock.yaml (v6/v9) and yarn.lock (v1/Berry) into CycloneDX 1.6 and SPDX 3.0.1 SBOMs offline.',
+    h2: 'Monorepo JavaScript & TypeScript BSI §5.3.2 SHA-512 Compliance',
+    bullets: [
+      'Parses pnpm-lock.yaml resolution integrity fields and yarn.lock integrity lines with zero registry fetches.',
+      'Converts base64 SRI hashes into canonical 128-character hex SHA-512 digests paired with npm tarball distribution URIs.',
+    ],
+    cli: 'npx annexseal heal sbom.json --lockfile pnpm-lock.yaml -o sbom-bsi-1.6.json',
+  },
+  {
+    slug: 'python-poetry-uv-php-composer-dotnet-sbom-lockfiles',
+    title: 'Enrich Poetry (poetry.lock), uv (uv.lock), Composer, Ruby & .NET Lockfiles Into CRA SBOMs',
+    description:
+      'Auto-heal Python, PHP, Ruby, and .NET SBOMs using native lockfiles (poetry.lock, uv.lock, composer.lock, Gemfile.lock, packages.lock.json) completely offline.',
+    h2: '11 Supported Ecosystems in One Deterministic Lockfile Engine',
+    bullets: [
+      'Auto-detects package-lock.json, pnpm-lock.yaml, yarn.lock, Cargo.lock, go.sum, requirements.txt, poetry.lock, uv.lock, pom.xml, composer.lock, Gemfile.lock, and NuGet packages.lock.json.',
+      'Extracts SHA-512 hashes, canonical PURLs, and upstream distribution URIs with zero network calls.',
+    ],
+    cli: 'npx annexseal heal sbom.json --lockfile uv.lock -o sbom-bsi-1.6.json',
+  },
+  {
+    slug: 'copyleft-license-policy-gate-gpl-agpl-sspl',
+    title: 'Offline Copyleft & Restricted License CI Gate (GPL, AGPL, LGPL, SSPL & BUSL)',
+    description:
+      'Block strong copyleft (AGPL-3.0, GPL-3.0), weak copyleft (LGPL, MPL), source-available (SSPL, BUSL), and unknown NOASSERTION dependencies offline in CI/CD.',
+    h2: 'Prevent Viral License Contamination Before Shipping Proprietary Firmware',
+    bullets: [
+      'Classifies every SBOM component into permissive, weak-copyleft, strong-copyleft, source-available, or unknown (with dual-license OR resolution).',
+      'Supports custom --deny and --allow SPDX lists alongside boolean --block-strong-copyleft and --block-source-available CI flags.',
+    ],
+    cli: 'npx annexseal licenses sbom.json --block-strong-copyleft --block-source-available --block-unknown',
+  },
+  {
+    slug: 'browser-local-binary-sha512-sbom-hasher',
+    title: 'Browser-Local Binary Artifact SHA-512 Hasher for BSI TR-03183-2 §5.3.2 (Zero Uploads)',
+    description:
+      'Compute real SHA-512 hashes for firmware .bin, .elf, .jar, .tgz, and .whl artifacts inside an isolated CSP connect-src none Web Worker with 0 bytes uploaded.',
+    h2: 'Cryptographically Verifiable Component Digests Without Touching Cloud Servers',
+    bullets: [
+      'Drop compiled release binaries directly into AnnexSeal Workbench or pass --artifacts-dir ./dist in the CLI.',
+      'Replaces metadata placeholders with real 128-hex SHA-512 binary digests required by BSI TR-03183-2 v2.1.0 §5.3.2.',
+    ],
+    cli: 'npx annexseal heal firmware-sbom.json --artifacts-dir ./build/deploy -o firmware-bsi-1.6.json',
+  },
+  {
+    slug: 'full-offline-cisa-kev-catalog-air-gapped-scanner',
+    title: 'Air-Gapped 1,800+ CVE Official CISA KEV Scanner for EU CRA Article 14 Compliance',
+    description:
+      'Scan SBOMs against the entire bundled official CISA Known Exploited Vulnerabilities catalog plus curated exact-semver rules with zero internet connectivity.',
+    h2: 'Complete Offline KEV Coverage for Defense, OT & Air-Gapped Environments',
+    bullets: [
+      `Bundles all ${CISA_KEV_TOTAL_COUNT.toLocaleString()} official CISA KEV entries directly inside @annexseal/core alongside curated exact-semver OSS/embedded rules.`,
+      'Separates exact-semver CI blockers from catalog product advisories so modern patched versions never suffer false-positive pipeline breaks.',
+      'Refreshed weekly via automated GitHub Actions and extendable with custom --kev-db JSON snapshots.',
+    ],
+    cli: 'npx annexseal validate sbom.json --profile bsi-tr-03183-2-v2.1 --fail-on-error',
+  },
+  {
+    slug: 'sbom-converter-spdx-2-3-xml-to-cyclonedx-1-6',
+    title: 'Universal Offline SBOM Converter: CycloneDX XML/1.4/1.5 & SPDX 2.3/TV ↔ 1.6 / 3.0.1',
+    description:
+      'Convert any enterprise SBOM format (CycloneDX JSON/XML, SPDX 2.3 JSON, SPDX Tag-Value, SPDX 3.0.1 JSON-LD) cleanly offline without losing PURLs, hashes, or dependencies.',
+    h2: 'One Canonical Graph Across All Major SBOM Formats',
+    bullets: [
+      'Eliminates brittle bash/jq scripts when OEM customers demand SPDX 3.0.1 JSON-LD while internal scanners emit CycloneDX 1.4 XML or SPDX Tag-Value.',
+      'Preserves component hashes, supplier metadata, declared licenses, and recursive dependency relationships losslessly.',
+    ],
+    cli: 'npx annexseal convert legacy-bom.xml --to spdx-3.0.1 -o customer-spdx-3.0.1.jsonld',
+  },
+  {
+    slug: 'eu-cra-notified-body-vs-self-assessment-module-a',
+    title: 'EU CRA Module A Self-Assessment vs Notified Body (Module B+C / H): Engineering Checklist',
+    description:
+      'Practical engineering guide to EU CRA Article 32 conformity routes: when Module A self-assessment applies, when harmonised standards unlock Class I self-assessment, and how Annex VII fits.',
+    h2: 'Preparing Audit-Ready Technical Documentation for Both Routes',
+    bullets: [
+      'Every product under the EU CRA — whether Module A self-assessed or Class II/Critical Notified Body audited — requires a compliant Annex VII technical file retained for 10 years.',
+      'AnnexSeal links product risk classification directly into the Ed25519-signed Annex VII bundle, Declaration of Conformity (Annex V), and Auditor HTML report.',
+    ],
+    cli: 'npx annexseal classify --category annex-iii-c1-iot-industrial',
   },
 ];
 

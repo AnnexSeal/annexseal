@@ -2,13 +2,20 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import {
+  analyzeLicensePolicy,
+  CISA_KEV_CATALOG_VERSION,
+  CISA_KEV_TOTAL_COUNT,
+  classifyCraProduct,
+  CRA_PRODUCT_CATEGORIES,
   createAnnexViiBundle,
+  diffSboms,
   generateCsaf20Vex,
   generateEd25519Keypair,
   generateEnisaSrpDossier,
   generateOpenVex,
   hasProEntitlement,
   healSbom,
+  mergeSboms,
   parseSbomString,
   reportToSarif,
   scanOfflineKev,
@@ -131,19 +138,25 @@ function printProUpgradeGate(command: string, reason: string): number {
 
 function printHelp(): void {
   console.log(`
-AnnexSeal v1.0.0 — Zero-Egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM Auto-Healer & Annex VII Packager
+AnnexSeal v1.1.0 — Zero-Egress EU CRA, BSI TR-03183-2 v2.1.0, US FDA 510(k) & CISA 2025 SBOM Toolkit
+Offline CISA KEV Catalog: ${CISA_KEV_CATALOG_VERSION} (${CISA_KEV_TOTAL_COUNT} CVEs bundled offline)
+Input Formats: CycloneDX JSON/XML (1.4-1.6), SPDX 2.2/2.3 JSON & Tag-Value (.spdx), SPDX 3.0.1 JSON-LD
 
 FREE COMMANDS (100% Offline, Unlimited):
-  annexseal validate <sbom.json> [--format table|json|sarif|markdown] [--profile bsi-tr-03183-2-v2.1|eu-cra|ntia-min] [--kev-db <file>] [--fail-on-error] [-o <out>]
+  annexseal validate <sbom> [--profile bsi-tr-03183-2-v2.1|eu-cra|us-fda-510k|cisa-2025-min|ntia-min] [--format table|json|sarif|markdown] [--kev-db <file>] [--fail-on-error] [-o <out>]
+  annexseal diff <before-sbom> <after-sbom> [--format markdown|json] [--fail-on-new-kev] [--fail-on-copyleft] [-o <out>]
+  annexseal licenses <sbom> [--block-strong-copyleft] [--block-weak-copyleft] [--block-source-available] [--deny AGPL-3.0-only,SSPL-1.0] [--format table|json]
+  annexseal classify [--list | --category-id <id>]
   annexseal verify <annex-vii-bundle.zip> [--pubkey <hex>]
   annexseal keygen [-o <prefix>]
   annexseal license [--key <ANX1...>]
 
 PRO COMMANDS (Offline Ed25519 License Key via ANNEXSEAL_LICENSE_KEY, or --demo preview):
-  annexseal heal <sbom.json> -o <healed.json> [--to cyclonedx-1.6|spdx-3.0.1] [--lockfile <path>] [--artifacts-dir <dir>] [--supplier <name>] [--email <email>] [--support-years 5] [--synthesize-sha512]
-  annexseal convert <sbom.json> --to <cyclonedx-1.6|spdx-3.0.1> -o <out.json>
-  annexseal vex <sbom.json> --format <openvex|csaf> -o <vex.json> [--default-status under_investigation]
-  annexseal pack <sbom.json> -o <annex-vii.zip> --manufacturer <name> --address <addr> --email <email> [--product <name>] [--version <ver>] [--category default|important-class-i|important-class-ii|critical] [--support-months 60] [--signing-key <hex>] [--lockfile <path>] [--artifacts-dir <dir>]
+  annexseal heal <sbom> -o <healed.json> [--to cyclonedx-1.6|spdx-3.0.1] [--lockfile <path>] [--artifacts-dir <dir>] [--supplier <name>] [--email <email>] [--support-years 5] [--synthesize-sha512]
+  annexseal merge <sbom1> <sbom2> [...] -o <merged.json> --product <name> --version <ver> [--to cyclonedx-1.6|spdx-3.0.1] [--supplier <name>] [--email <email>]
+  annexseal convert <sbom> --to <cyclonedx-1.6|spdx-3.0.1> -o <out.json>
+  annexseal vex <sbom> --format <openvex|csaf> -o <vex.json> [--default-status under_investigation]
+  annexseal pack <sbom> -o <annex-vii.zip> --manufacturer <name> --address <addr> --email <email> [--product <name>] [--version <ver>] [--category default|important-class-i|important-class-ii|critical] [--support-months 60] [--signing-key <hex>] [--lockfile <path>] [--artifacts-dir <dir>]
   annexseal enisa-dossier --stage <24h-early-warning|72h-notification|14d-final-report> --manufacturer <name> --product <name> --version <ver> --cve <CVE-ID> -o <dossier.md>
 `);
 }
@@ -179,10 +192,128 @@ export function runCli(argv: string[] = process.argv): number {
       return res.valid ? 0 : 1;
     }
 
+    if (command === 'classify') {
+      if (flagBool(flags, 'list') || !flagStr(flags, 'category-id', 'id')) {
+        console.log(
+          CRA_PRODUCT_CATEGORIES.map(
+            (c) => `${c.id.padEnd(28)} [${c.productCategory.padEnd(18)}] ${c.title}`,
+          ).join('\n'),
+        );
+        return 0;
+      }
+      const res = classifyCraProduct(flagStr(flags, 'category-id', 'id')!);
+      console.log(JSON.stringify(res, null, 2));
+      return 0;
+    }
+
+    if (command === 'licenses') {
+      const inputPath = positionals[0];
+      if (!inputPath) {
+        console.error('Usage: annexseal licenses <sbom> [--block-strong-copyleft] [--deny AGPL-3.0-only]');
+        return 1;
+      }
+      const sbom = parseSbomString(readFileSync(inputPath, 'utf8'));
+      const denyList = (flagStr(flags, 'deny') ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const report = analyzeLicensePolicy(sbom, {
+        blockStrongCopyleft: flagBool(flags, 'block-strong-copyleft'),
+        blockWeakCopyleft: flagBool(flags, 'block-weak-copyleft'),
+        blockSourceAvailable: flagBool(flags, 'block-source-available'),
+        blockUnknown: flagBool(flags, 'block-unknown'),
+        denyLicenses: denyList,
+      });
+
+      const fmt = (flagStr(flags, 'format', 'f') ?? 'table').toLowerCase();
+      if (fmt === 'json') {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        console.log(
+          [
+            `AnnexSeal Copyleft & License Policy Gate — ${report.passed ? 'PASS' : `FAIL (${report.blockedCount} blocked)`}`,
+            `Permissive: ${report.summary.permissive} | Weak Copyleft: ${report.summary['weak-copyleft']} | Strong Copyleft: ${report.summary['strong-copyleft']} | Source-Available: ${report.summary['source-available']} | Unknown: ${report.summary.unknown}`,
+            ...report.entries
+              .filter((e) => e.blocked || e.riskClass !== 'permissive')
+              .map(
+                (e) =>
+                  `  ${e.blocked ? '[BLOCKED]' : '[INFO]   '} ${e.componentName}@${e.componentVersion} -> ${e.licenses.join(', ')} (${e.riskClass})${e.reason ? ` — ${e.reason}` : ''}`,
+              ),
+          ].join('\n'),
+        );
+      }
+      return report.passed ? 0 : 1;
+    }
+
+    if (command === 'diff') {
+      const beforePath = positionals[0];
+      const afterPath = positionals[1];
+      if (!beforePath || !afterPath) {
+        console.error('Usage: annexseal diff <before-sbom> <after-sbom> [--format markdown|json] [--fail-on-new-kev] [--fail-on-copyleft]');
+        return 1;
+      }
+      const before = parseSbomString(readFileSync(beforePath, 'utf8'));
+      const after = parseSbomString(readFileSync(afterPath, 'utf8'));
+      const result = diffSboms(before, after, beforePath, afterPath);
+
+      const fmt = (flagStr(flags, 'format', 'f') ?? 'markdown').toLowerCase();
+      const rendered = fmt === 'json' ? JSON.stringify(result, null, 2) : result.markdown;
+      const outPath = flagStr(flags, 'o', 'out');
+      if (outPath) {
+        ensureParentDir(outPath);
+        writeFileSync(outPath, rendered, 'utf8');
+      } else {
+        console.log(rendered);
+      }
+
+      if (flagBool(flags, 'fail-on-new-kev') && result.newKevs.length > 0) return 1;
+      if (flagBool(flags, 'fail-on-copyleft') && result.copyleftEscalations.length > 0) return 1;
+      return 0;
+    }
+
+    if (command === 'merge') {
+      const lic = checkProLicense(flags);
+      if (!lic.ok) return printProUpgradeGate('merge', lic.reason!);
+
+      if (positionals.length < 2) {
+        console.error('Usage: annexseal merge <sbom1> <sbom2> [...] -o <merged.json> --product <name> --version <ver>');
+        return 1;
+      }
+      const inputs = positionals.map((p) => parseSbomString(readFileSync(p, 'utf8')));
+      const targetFormat = (flagStr(flags, 'to') ?? 'cyclonedx-1.6') as 'cyclonedx-1.6' | 'spdx-3.0.1';
+      const result = mergeSboms(inputs, {
+        productName: flagStr(flags, 'product') ?? 'unified-product',
+        productVersion: flagStr(flags, 'version') ?? '1.0.0',
+        supplierName: flagStr(flags, 'supplier'),
+        supplierEmail: flagStr(flags, 'email'),
+        supplierUrl: flagStr(flags, 'url'),
+        targetFormat,
+      });
+
+      if (lic.demo) {
+        console.log(
+          `[DEMO PREVIEW] Merged ${result.inputCount} SBOMs (${result.totalInputComponents} -> ${result.deduplicatedComponents} unique components, ${result.duplicatesMerged} deduplicated). Supply ANNEXSEAL_LICENSE_KEY to write file.`,
+        );
+        return 0;
+      }
+
+      const outPath = flagStr(flags, 'o', 'out');
+      if (outPath) {
+        ensureParentDir(outPath);
+        writeFileSync(outPath, result.mergedJson, 'utf8');
+        console.log(
+          `Merged ${result.inputCount} SBOMs -> ${outPath} (${result.deduplicatedComponents} unique components, ${result.duplicatesMerged} duplicates merged, format ${result.targetFormat})`,
+        );
+      } else {
+        console.log(result.mergedJson);
+      }
+      return 0;
+    }
+
     if (command === 'validate') {
       const inputPath = positionals[0];
       if (!inputPath) {
-        console.error('Usage: annexseal validate <sbom.json>');
+        console.error('Usage: annexseal validate <sbom>');
         return 1;
       }
       const raw = readFileSync(inputPath, 'utf8');
@@ -238,7 +369,7 @@ export function runCli(argv: string[] = process.argv): number {
 
       const inputPath = positionals[0];
       if (!inputPath) {
-        console.error('Usage: annexseal heal <sbom.json> -o <healed.json>');
+        console.error('Usage: annexseal heal <sbom> -o <healed.json>');
         return 1;
       }
       const sbom = parseSbomString(readFileSync(inputPath, 'utf8'));
@@ -283,7 +414,7 @@ export function runCli(argv: string[] = process.argv): number {
 
       const inputPath = positionals[0];
       if (!inputPath) {
-        console.error('Usage: annexseal convert <sbom.json> --to <cyclonedx-1.6|spdx-3.0.1> -o <out.json>');
+        console.error('Usage: annexseal convert <sbom> --to <cyclonedx-1.6|spdx-3.0.1> -o <out.json>');
         return 1;
       }
       const sbom = parseSbomString(readFileSync(inputPath, 'utf8'));
@@ -315,7 +446,7 @@ export function runCli(argv: string[] = process.argv): number {
 
       const inputPath = positionals[0];
       if (!inputPath) {
-        console.error('Usage: annexseal vex <sbom.json> --format <openvex|csaf> -o <vex.json>');
+        console.error('Usage: annexseal vex <sbom> --format <openvex|csaf> -o <vex.json>');
         return 1;
       }
       const sbom = parseSbomString(readFileSync(inputPath, 'utf8'));
@@ -357,7 +488,7 @@ export function runCli(argv: string[] = process.argv): number {
 
       const inputPath = positionals[0];
       if (!inputPath) {
-        console.error('Usage: annexseal pack <sbom.json> -o <bundle.zip> --manufacturer ...');
+        console.error('Usage: annexseal pack <sbom> -o <bundle.zip> --manufacturer ...');
         return 1;
       }
       const rawSbom = parseSbomString(readFileSync(inputPath, 'utf8'));

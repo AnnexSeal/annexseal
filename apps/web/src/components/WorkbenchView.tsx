@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BUILTIN_KEV_FEED_VERSION,
+  CISA_KEV_CATALOG_VERSION,
+  CISA_KEV_TOTAL_COUNT,
+  CRA_PRODUCT_CATEGORIES,
   ENISA_SRP_PORTAL_URL,
+  classifyCraProduct,
   type AnnexViiMetadata,
   type BundleVerificationResult,
   type CanonicalSbom,
@@ -9,15 +13,25 @@ import {
   type EnisaSrpDossier,
   type EnisaSrpStage,
   type HealResult,
+  type LicensePolicyReport,
+  type SbomDiffResult,
+  type SbomMergeResult,
   type ValidationReport,
   type VexJustification,
   type VexStatementInput,
   type VexStatus,
 } from '@annexseal/core';
-import { SAMPLE_PRESETS } from '../data/sample-sboms.js';
+import { DIFF_DEMO_CANDIDATE_JSON, SAMPLE_PRESETS } from '../data/sample-sboms.js';
 import type { WorkerRequest, WorkerResponse } from '../worker/sbom.worker.js';
 
-export type WorkbenchTab = 'inspect' | 'heal' | 'vex' | 'pack' | 'enisa';
+export type WorkbenchTab =
+  | 'inspect'
+  | 'heal'
+  | 'vex'
+  | 'pack'
+  | 'enisa'
+  | 'diff'
+  | 'governance';
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type WorkerPayload = DistributiveOmit<WorkerRequest, 'id'>;
@@ -125,6 +139,36 @@ export function WorkbenchView({
   const [enisaDossier, setEnisaDossier] = useState<EnisaSrpDossier | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
+  // Local Binary Artifact SHA-512 Hasher state
+  const [artifactHashes, setArtifactHashes] = useState<Record<string, string>>({});
+
+  // Tab 6: Release Diff & Multi-SBOM Merger state
+  const [diffSubTab, setDiffSubTab] = useState<'diff' | 'merge'>('diff');
+  const [diffAfterText, setDiffAfterText] = useState<string>(DIFF_DEMO_CANDIDATE_JSON);
+  const [diffAfterName, setDiffAfterName] = useState<string>('edge-gateway-v2.4.2-candidate.json');
+  const [diffResult, setDiffResult] = useState<SbomDiffResult | null>(null);
+  const [mergeInputs, setMergeInputs] = useState<Array<{ name: string; content: string }>>([
+    { name: 'edge-gateway-cdx-1.4.json', content: SAMPLE_PRESETS[0]!.sbomJson },
+    { name: 'plc-controller-spdx-2.3.json', content: SAMPLE_PRESETS[1]!.sbomJson },
+  ]);
+  const [mergeProductName, setMergeProductName] = useState('unified-edge-suite');
+  const [mergeProductVersion, setMergeProductVersion] = useState('3.0.0');
+  const [mergeTargetFormat, setMergeTargetFormat] = useState<'cyclonedx-1.6' | 'spdx-3.0.1'>(
+    'cyclonedx-1.6',
+  );
+  const [mergeResult, setMergeResult] = useState<SbomMergeResult | null>(null);
+
+  // Tab 7: Copyleft License Gate & EU CRA Annex III/IV Classifier state
+  const [blockStrongCopyleft, setBlockStrongCopyleft] = useState(true);
+  const [blockWeakCopyleft, setBlockWeakCopyleft] = useState(false);
+  const [blockSourceAvailable, setBlockSourceAvailable] = useState(true);
+  const [blockUnknownLic, setBlockUnknownLic] = useState(false);
+  const [licenseReport, setLicenseReport] = useState<LicensePolicyReport | null>(null);
+  const [selectedCraCategoryId, setSelectedCraCategoryId] = useState<string>(
+    CRA_PRODUCT_CATEGORIES[5]!.id,
+  );
+  const [craAppliedNotice, setCraAppliedNotice] = useState<string | null>(null);
+
   useEffect(() => {
     const w = new Worker(new URL('../worker/sbom.worker.ts', import.meta.url), { type: 'module' });
     w.onmessage = (e: MessageEvent<WorkerResponse>) => {
@@ -156,12 +200,72 @@ export function WorkbenchView({
       const transfer: Transferable[] = [];
       if (payload.type === 'verify-bundle') {
         transfer.push(payload.zipBytes);
+      } else if (payload.type === 'hash-artifacts') {
+        for (const f of payload.files) transfer.push(f.bytes);
       }
       workerRef.current.postMessage({ ...payload, id }, transfer);
     });
   };
 
   const vexStatements = useMemo(() => Object.values(vexMap), [vexMap]);
+  const craClassification = useMemo(
+    () => classifyCraProduct(selectedCraCategoryId),
+    [selectedCraCategoryId],
+  );
+
+  // Auto-run Release Diff when viewing Tab 6 Diff sub-tab
+  useEffect(() => {
+    if (activeTab !== 'diff' || diffSubTab !== 'diff') return;
+    let cancelled = false;
+    callWorker<SbomDiffResult>({
+      type: 'diff',
+      beforeText: sbomText,
+      afterText: diffAfterText,
+      beforeLabel: sbomFilename,
+      afterLabel: diffAfterName,
+    })
+      .then((res) => {
+        if (!cancelled) setDiffResult(res);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setWorkerError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, diffSubTab, sbomText, sbomFilename, diffAfterText, diffAfterName]);
+
+  // Auto-run Copyleft License Policy Gate when viewing Tab 7
+  useEffect(() => {
+    if (activeTab !== 'governance') return;
+    let cancelled = false;
+    callWorker<LicensePolicyReport>({
+      type: 'license-policy',
+      sbomText,
+      options: {
+        blockStrongCopyleft,
+        blockWeakCopyleft,
+        blockSourceAvailable,
+        blockUnknown: blockUnknownLic,
+      },
+    })
+      .then((res) => {
+        if (!cancelled) setLicenseReport(res);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setWorkerError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeTab,
+    sbomText,
+    blockStrongCopyleft,
+    blockWeakCopyleft,
+    blockSourceAvailable,
+    blockUnknownLic,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -223,6 +327,65 @@ export function WorkbenchView({
     setVexMap({});
   };
 
+  const handleHashBinaryArtifacts = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setBusy(true);
+    setWorkerError(null);
+    try {
+      const files: Array<{ name: string; bytes: ArrayBuffer }> = [];
+      for (const f of Array.from(fileList)) {
+        files.push({ name: f.name, bytes: await f.arrayBuffer() });
+      }
+      const res = await callWorker<{ hashes: Record<string, string> }>({
+        type: 'hash-artifacts',
+        files,
+      });
+      setArtifactHashes((prev) => ({ ...prev, ...res.hashes }));
+    } catch (err) {
+      setWorkerError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLoadMergeFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const loaded: Array<{ name: string; content: string }> = [];
+    for (const f of Array.from(fileList)) {
+      loaded.push({ name: f.name, content: await f.text() });
+    }
+    setMergeInputs(loaded);
+    setMergeResult(null);
+  };
+
+  const handleRunMerge = async () => {
+    if (mergeInputs.length < 2) {
+      setWorkerError('Select at least 2 SBOM files to merge.');
+      return;
+    }
+    setBusy(true);
+    setWorkerError(null);
+    try {
+      const res = await callWorker<SbomMergeResult>({
+        type: 'merge',
+        sbomTexts: mergeInputs.map((m) => m.content),
+        options: {
+          productName: mergeProductName,
+          productVersion: mergeProductVersion,
+          supplierName,
+          supplierEmail,
+          supplierUrl,
+          targetFormat: mergeTargetFormat,
+        },
+      });
+      setMergeResult(res);
+    } catch (err) {
+      setWorkerError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleRunAutoHeal = async () => {
     setBusy(true);
     setWorkerError(null);
@@ -238,6 +401,7 @@ export function WorkbenchView({
           supplierUrl,
           supportPeriodYears: supportYears,
           lockfileContent: lockfileText || undefined,
+          artifactHashes: Object.keys(artifactHashes).length > 0 ? artifactHashes : undefined,
           synthesizePlaceholderSha512: synthesizeSha512,
         },
       });
@@ -291,6 +455,7 @@ export function WorkbenchView({
           supplierUrl,
           supportPeriodYears: supportYears,
           lockfileContent: lockfileText || undefined,
+          artifactHashes: Object.keys(artifactHashes).length > 0 ? artifactHashes : undefined,
           synthesizePlaceholderSha512: synthesizeSha512,
         },
         meta: {
@@ -428,14 +593,35 @@ export function WorkbenchView({
               Drag &amp; drop SBOM JSON anywhere on this bar
             </span>
           )}
+          {Object.keys(artifactHashes).length > 0 && (
+            <span className="file-chip">
+              <span style={{ color: 'var(--amber)' }}>SHA-512</span>{' '}
+              {Object.keys(artifactHashes).length} binary(s)
+              <button
+                type="button"
+                aria-label="Clear hashed binary artifacts"
+                onClick={() => setArtifactHashes({})}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-dim)',
+                  cursor: 'pointer',
+                  padding: '0 2px',
+                  fontWeight: 700,
+                }}
+              >
+                ×
+              </button>
+            </span>
+          )}
         </div>
 
         <div className="studio-controls">
-          <label className="btn btn-sm btn-primary">
+          <label className="btn btn-sm btn-primary" title="Upload CycloneDX JSON/XML or SPDX JSON/Tag-Value (.spdx)">
             Upload SBOM
             <input
               type="file"
-              accept=".json,.jsonld,.cdx,.spdx"
+              accept=".json,.jsonld,.cdx,.spdx,.xml"
               style={{ display: 'none' }}
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -443,16 +629,25 @@ export function WorkbenchView({
               }}
             />
           </label>
-          <label className="btn btn-sm">
+          <label className="btn btn-sm" title="11 ecosystems: npm, pnpm, yarn, Cargo, Go, pip, Poetry, uv, Maven, Composer, Ruby, .NET">
             + Lockfile
             <input
               type="file"
-              accept=".json,.lock,.sum,.txt,.xml"
+              accept=".json,.lock,.sum,.txt,.xml,.yaml,.yml"
               style={{ display: 'none' }}
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) handleLoadFile(f, 'lockfile');
               }}
+            />
+          </label>
+          <label className="btn btn-sm" title="Compute real browser-local SHA-512 digests on firmware .bin/.elf/.jar/.tgz/.whl files (0 bytes uploaded)">
+            + Binaries (SHA-512)
+            <input
+              type="file"
+              multiple
+              style={{ display: 'none' }}
+              onChange={(e) => void handleHashBinaryArtifacts(e.target.files)}
             />
           </label>
           <select
@@ -476,6 +671,8 @@ export function WorkbenchView({
           >
             <option value="bsi-tr-03183-2-v2.1">BSI TR-03183-2 v2.1.0</option>
             <option value="eu-cra">EU CRA Annex I / VII</option>
+            <option value="us-fda-510k">US FDA 510(k) MedTech</option>
+            <option value="cisa-2025-min">CISA 2025 SBOM Min</option>
             <option value="ntia-min">NTIA Minimum Elements</option>
           </select>
         </div>
@@ -487,7 +684,17 @@ export function WorkbenchView({
       {report && (
         <div className="kpi-strip">
           <div className="kpi">
-            <div className="kpi-label">BSI v2.1.0 Score</div>
+            <div className="kpi-label">
+              {profile === 'us-fda-510k'
+                ? 'FDA 510(k) Score'
+                : profile === 'cisa-2025-min'
+                  ? 'CISA 2025 Score'
+                  : profile === 'eu-cra'
+                    ? 'EU CRA Score'
+                    : profile === 'ntia-min'
+                      ? 'NTIA Score'
+                      : 'BSI v2.1.0 Score'}
+            </div>
             <div
               className={`kpi-val ${
                 report.score >= 90 ? 'good' : report.score >= 60 ? 'warn' : 'bad'
@@ -531,35 +738,49 @@ export function WorkbenchView({
             className={`tab ${activeTab === 'inspect' ? 'active' : ''}`}
             onClick={() => setActiveTab('inspect')}
           >
-            1. BSI / CRA Inspector <span className="free-tag">Free</span>
+            1. Inspector <span className="free-tag">Free</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'heal' ? 'active' : ''}`}
             onClick={() => setActiveTab('heal')}
           >
-            2. Auto-Healer &amp; Converter <span className="pro-tag">Pro</span>
+            2. Auto-Heal <span className="pro-tag">Pro</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'vex' ? 'active' : ''}`}
             onClick={() => setActiveTab('vex')}
           >
-            3. Offline KEV &amp; VEX Triage <span className="pro-tag">Pro</span>
+            3. KEV &amp; VEX <span className="pro-tag">Pro</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'pack' ? 'active' : ''}`}
             onClick={() => setActiveTab('pack')}
           >
-            4. 10-Yr Annex VII Seal <span className="pro-tag">Pro</span>
+            4. Annex VII <span className="pro-tag">Pro</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'enisa' ? 'active' : ''}`}
             onClick={() => setActiveTab('enisa')}
           >
-            5. ENISA SRP Dossier <span className="pro-tag">Pro</span>
+            5. ENISA SRP <span className="pro-tag">Pro</span>
+          </button>
+          <button
+            type="button"
+            className={`tab ${activeTab === 'diff' ? 'active' : ''}`}
+            onClick={() => setActiveTab('diff')}
+          >
+            6. Diff &amp; Merge <span className="free-tag">New</span>
+          </button>
+          <button
+            type="button"
+            className={`tab ${activeTab === 'governance' ? 'active' : ''}`}
+            onClick={() => setActiveTab('governance')}
+          >
+            7. Licenses &amp; CRA <span className="free-tag">New</span>
           </button>
         </div>
 
@@ -729,7 +950,7 @@ export function WorkbenchView({
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
               <button
                 type="button"
                 className="btn btn-primary"
@@ -738,6 +959,15 @@ export function WorkbenchView({
               >
                 {busy ? 'Healing...' : 'Run Deterministic Auto-Heal (Live Preview)'}
               </button>
+              <label className="btn">
+                Drop Local Binaries for Real SHA-512
+                <input
+                  type="file"
+                  multiple
+                  style={{ display: 'none' }}
+                  onChange={(e) => void handleHashBinaryArtifacts(e.target.files)}
+                />
+              </label>
               {healResult && (
                 <button
                   type="button"
@@ -756,6 +986,39 @@ export function WorkbenchView({
                 </button>
               )}
             </div>
+
+            {Object.keys(artifactHashes).length > 0 && (
+              <div className="card" style={{ background: '#060b16', marginBottom: 16, padding: 14 }}>
+                <div className="toolbar" style={{ marginBottom: 8 }}>
+                  <strong style={{ fontSize: 13, color: 'var(--emerald-soft)' }}>
+                    Browser-Local SHA-512 Artifact Digests Ready ({Object.keys(artifactHashes).length} file(s), 0 bytes uploaded)
+                  </strong>
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setArtifactHashes({})}>
+                    Clear Binaries
+                  </button>
+                </div>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Filename</th>
+                        <th>Real SHA-512 Hex (BSI §5.3.2)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(artifactHashes).map(([fname, hex]) => (
+                        <tr key={fname}>
+                          <td><code>{fname}</code></td>
+                          <td style={{ fontFamily: 'var(--mono)', fontSize: 11, wordBreak: 'break-all', color: 'var(--text-secondary)' }}>
+                            {hex}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {healResult && (
               <div>
@@ -824,9 +1087,11 @@ export function WorkbenchView({
           <div>
             <div className="toolbar">
               <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                Air-gapped vulnerability index (<code>{BUILTIN_KEV_FEED_VERSION}</code>) matched{' '}
+                Full offline CISA KEV catalog (<strong>{CISA_KEV_TOTAL_COUNT.toLocaleString()}</strong>{' '}
+                CVEs, <code>v{CISA_KEV_CATALOG_VERSION}</code>) + curated exact-semver index (
+                <code>{BUILTIN_KEV_FEED_VERSION}</code>) matched{' '}
                 <strong>{report.kevMatches.length}</strong> CVE(s). Set VEX status below to clear
-                non-reachable vulnerabilities from your CRA gate.
+                non-reachable vulnerabilities.
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
@@ -873,7 +1138,13 @@ export function WorkbenchView({
                         <tr key={key}>
                           <td>
                             <code>{m.entry.cveId}</code>{' '}
-                            {m.entry.cisaKev && <span className="sev error">CISA KEV</span>}
+                            {m.matchConfidence === 'cisa-catalog-product' ? (
+                              <span className="sev info" title="Matched by product name against full CISA KEV catalog; verify shipped version">
+                                KEV Advisory
+                              </span>
+                            ) : (
+                              m.entry.cisaKev && <span className="sev error">CISA KEV</span>
+                            )}
                           </td>
                           <td><code>{m.componentName}@{m.componentVersion}</code></td>
                           <td><strong>{m.entry.cvss}</strong></td>
@@ -1229,6 +1500,580 @@ export function WorkbenchView({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* TAB 6: RELEASE DIFF & MULTI-SBOM MERGER */}
+        {activeTab === 'diff' && (
+          <div>
+            <div className="toolbar">
+              <div className="nav-pills">
+                <button
+                  type="button"
+                  className={`nav-pill ${diffSubTab === 'diff' ? 'active' : ''}`}
+                  onClick={() => setDiffSubTab('diff')}
+                >
+                  Release Diff &amp; Drift <span className="free-tag" style={{ marginLeft: 4 }}>Free</span>
+                </button>
+                <button
+                  type="button"
+                  className={`nav-pill ${diffSubTab === 'merge' ? 'active' : ''}`}
+                  onClick={() => setDiffSubTab('merge')}
+                >
+                  Multi-SBOM Merger <span className="pro-tag" style={{ marginLeft: 4 }}>Pro</span>
+                </button>
+              </div>
+
+              {diffSubTab === 'diff' && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <label className="btn btn-sm btn-primary">
+                    Upload Candidate SBOM (v2)
+                    <input
+                      type="file"
+                      accept=".json,.jsonld,.cdx,.spdx,.xml"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        void f.text().then((txt) => {
+                          setDiffAfterText(txt);
+                          setDiffAfterName(f.name);
+                        });
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      const prevText = sbomText;
+                      const prevName = sbomFilename;
+                      setSbomText(diffAfterText);
+                      setSbomFilename(diffAfterName);
+                      setDiffAfterText(prevText);
+                      setDiffAfterName(prevName);
+                    }}
+                  >
+                    Swap v1 ↔ v2
+                  </button>
+                  {diffResult && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-emerald"
+                      onClick={() =>
+                        downloadText(diffResult.markdown, 'annexseal-release-diff.md', 'text/markdown')
+                      }
+                    >
+                      Download Markdown Diff
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {diffSubTab === 'diff' && diffResult && (
+              <div>
+                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 12 }}>
+                  Comparing Baseline <code>{diffResult.beforeLabel}</code> → Candidate{' '}
+                  <code>{diffResult.afterLabel}</code> (100% offline in Web Worker)
+                </div>
+
+                <div className="kpi-strip">
+                  <div className="kpi">
+                    <div className="kpi-label">BSI Score Delta</div>
+                    <div className={`kpi-val ${diffResult.scoreDelta >= 0 ? 'good' : 'bad'}`}>
+                      {diffResult.scoreDelta >= 0 ? '+' : ''}
+                      {diffResult.scoreDelta} pts
+                    </div>
+                  </div>
+                  <div className="kpi">
+                    <div className="kpi-label">Added / Removed</div>
+                    <div className="kpi-val" style={{ color: 'var(--accent)' }}>
+                      +{diffResult.added.length} / -{diffResult.removed.length}
+                    </div>
+                  </div>
+                  <div className="kpi">
+                    <div className="kpi-label">Version Changes</div>
+                    <div className="kpi-val">{diffResult.versionChanges.length}</div>
+                  </div>
+                  <div className="kpi">
+                    <div className="kpi-label">Copyleft Escalations</div>
+                    <div className={`kpi-val ${diffResult.copyleftEscalations.length === 0 ? 'good' : 'bad'}`}>
+                      {diffResult.copyleftEscalations.length}
+                    </div>
+                  </div>
+                  <div className="kpi">
+                    <div className="kpi-label">New / Resolved KEVs</div>
+                    <div className={`kpi-val ${diffResult.newKevs.length === 0 ? 'good' : 'bad'}`}>
+                      +{diffResult.newKevs.length} / -{diffResult.resolvedKevs.length}
+                    </div>
+                  </div>
+                </div>
+
+                {diffResult.copyleftEscalations.length > 0 && (
+                  <div className="error-banner">
+                    <strong>Copyleft License Escalation Detected:</strong>{' '}
+                    {diffResult.copyleftEscalations
+                      .map(
+                        (e) =>
+                          `${e.name} (${e.beforeLicenses.join(', ')} → ${e.afterLicenses.join(', ')})`,
+                      )
+                      .join(' • ')}
+                  </div>
+                )}
+
+                <div className="two-col">
+                  <div>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>
+                      Component &amp; Vulnerability Changes
+                    </h3>
+                    <div className="table-wrap" style={{ maxHeight: 380, overflowY: 'auto' }}>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Change</th>
+                            <th>Component</th>
+                            <th>Detail</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {diffResult.copyleftEscalations.map((c) => (
+                            <tr key={`lic-${c.key}`}>
+                              <td><span className="sev error">COPYLEFT</span></td>
+                              <td><code>{c.name}</code></td>
+                              <td>
+                                <code>{c.beforeLicenses.join(', ')}</code> →{' '}
+                                <strong style={{ color: 'var(--red)' }}>
+                                  {c.afterLicenses.join(', ')} ({c.afterRisk})
+                                </strong>
+                              </td>
+                            </tr>
+                          ))}
+                          {diffResult.newKevs.map((k) => (
+                            <tr key={`nkev-${k.entry.cveId}-${k.componentRef}`}>
+                              <td><span className="sev error">NEW KEV</span></td>
+                              <td><code>{k.componentName}@{k.componentVersion}</code></td>
+                              <td><code>{k.entry.cveId}</code> (CVSS {k.entry.cvss})</td>
+                            </tr>
+                          ))}
+                          {diffResult.resolvedKevs.map((k) => (
+                            <tr key={`rkev-${k.entry.cveId}-${k.componentRef}`}>
+                              <td><span className="free-tag">RESOLVED</span></td>
+                              <td><code>{k.componentName}@{k.componentVersion}</code></td>
+                              <td>Fixed <code>{k.entry.cveId}</code></td>
+                            </tr>
+                          ))}
+                          {diffResult.versionChanges.map((v) => (
+                            <tr key={`ver-${v.key}`}>
+                              <td>
+                                <span className={`sev ${v.direction === 'downgraded' ? 'warning' : 'info'}`}>
+                                  {v.direction}
+                                </span>
+                              </td>
+                              <td><code>{v.name}</code></td>
+                              <td>
+                                <code>{v.beforeVersion}</code> → <code>{v.afterVersion}</code>
+                              </td>
+                            </tr>
+                          ))}
+                          {diffResult.added.map((a) => (
+                            <tr key={`add-${a.bomRef}`}>
+                              <td><span className="free-tag">ADDED</span></td>
+                              <td><code>{a.name}@{a.version}</code></td>
+                              <td>{a.licenses.join(', ') || 'NOASSERTION'}</td>
+                            </tr>
+                          ))}
+                          {diffResult.removed.map((r) => (
+                            <tr key={`rem-${r.bomRef}`}>
+                              <td><span className="sev warning">REMOVED</span></td>
+                              <td><code>{r.name}@{r.version}</code></td>
+                              <td>{r.licenses.join(', ') || 'NOASSERTION'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>
+                      PR / Release Changelog Markdown
+                    </h3>
+                    <div className="code-box">{diffResult.markdown}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {diffSubTab === 'merge' && (
+              <div>
+                <div className="form-grid">
+                  <div className="field">
+                    <label>Unified Product Name</label>
+                    <input
+                      value={mergeProductName}
+                      onChange={(e) => setMergeProductName(e.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Unified Release Version</label>
+                    <input
+                      value={mergeProductVersion}
+                      onChange={(e) => setMergeProductVersion(e.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Merged Output Format</label>
+                    <select
+                      value={mergeTargetFormat}
+                      onChange={(e) =>
+                        setMergeTargetFormat(e.target.value as 'cyclonedx-1.6' | 'spdx-3.0.1')
+                      }
+                    >
+                      <option value="cyclonedx-1.6">CycloneDX 1.6 JSON</option>
+                      <option value="spdx-3.0.1">SPDX 3.0.1 JSON-LD</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14, alignItems: 'center' }}>
+                  <label className="btn">
+                    Select 2+ SBOM Files (JSON / XML / .spdx)
+                    <input
+                      type="file"
+                      multiple
+                      accept=".json,.jsonld,.cdx,.spdx,.xml"
+                      style={{ display: 'none' }}
+                      onChange={(e) => void handleLoadMergeFiles(e.target.files)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => void handleRunMerge()}
+                    disabled={busy}
+                  >
+                    {busy ? 'Merging...' : `Merge ${mergeInputs.length} SBOMs (Live Preview)`}
+                  </button>
+                  {mergeResult && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-emerald"
+                        onClick={() => {
+                          if (!onRequirePro('Download Merged Commercial Product SBOM')) return;
+                          downloadText(
+                            mergeResult.mergedJson,
+                            mergeResult.targetFormat === 'cyclonedx-1.6'
+                              ? `${mergeProductName}-${mergeProductVersion}-merged.cdx.json`
+                              : `${mergeProductName}-${mergeProductVersion}-merged.spdx.jsonld`,
+                          );
+                        }}
+                      >
+                        Download Merged SBOM {!isPro && '(Pro)'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                          if (!onRequirePro('Load Merged SBOM Into Auto-Healer')) return;
+                          setSbomText(mergeResult.mergedJson);
+                          setSbomFilename(`${mergeProductName}-${mergeProductVersion}-merged.json`);
+                          setSelectedPresetId('custom');
+                          setActiveTab('heal');
+                        }}
+                      >
+                        Open Merged in Auto-Heal →
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+                  {mergeInputs.map((inp, idx) => (
+                    <span key={`${inp.name}-${idx}`} className="file-chip">
+                      <span style={{ color: 'var(--accent)' }}>#{idx + 1}</span> {inp.name}
+                    </span>
+                  ))}
+                </div>
+
+                {mergeResult && (
+                  <div>
+                    <div className="uplift-banner">
+                      <div>
+                        <strong>
+                          Merged {mergeResult.inputCount} SBOMs → {mergeResult.deduplicatedComponents}{' '}
+                          Unique Components ({mergeResult.duplicatesMerged} duplicates consolidated)
+                        </strong>
+                        <div style={{ fontSize: 12, color: '#a7f3d0' }}>
+                          Input inventory: {mergeResult.totalInputComponents} total components •
+                          Rewritten non-colliding dependency graph • Format: {mergeResult.targetFormat}
+                        </div>
+                      </div>
+                      <span className="free-tag">0 Bytes Uploaded</span>
+                    </div>
+                    <div className="code-box">{mergeResult.mergedJson.slice(0, 6000)}</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 7: COPYLEFT LICENSE GATE & EU CRA ANNEX III/IV CLASSIFIER */}
+        {activeTab === 'governance' && (
+          <div className="two-col">
+            {/* Left: Copyleft & Restricted License Policy Gate */}
+            <div>
+              <div className="toolbar" style={{ marginBottom: 10 }}>
+                <h3 style={{ margin: 0, fontSize: 15 }}>
+                  Copyleft &amp; Restricted License Gate <span className="free-tag">Free</span>
+                </h3>
+                {licenseReport && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() =>
+                      downloadText(
+                        JSON.stringify(licenseReport, null, 2),
+                        'annexseal-license-policy.json',
+                      )
+                    }
+                  >
+                    Export JSON
+                  </button>
+                )}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 14,
+                  flexWrap: 'wrap',
+                  marginBottom: 12,
+                  fontSize: 12.5,
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={blockStrongCopyleft}
+                    onChange={(e) => setBlockStrongCopyleft(e.target.checked)}
+                  />
+                  Block GPL/AGPL
+                </label>
+                <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={blockWeakCopyleft}
+                    onChange={(e) => setBlockWeakCopyleft(e.target.checked)}
+                  />
+                  Block LGPL/MPL
+                </label>
+                <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={blockSourceAvailable}
+                    onChange={(e) => setBlockSourceAvailable(e.target.checked)}
+                  />
+                  Block SSPL/BUSL
+                </label>
+                <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={blockUnknownLic}
+                    onChange={(e) => setBlockUnknownLic(e.target.checked)}
+                  />
+                  Block Unknown
+                </label>
+              </div>
+
+              {licenseReport && (
+                <>
+                  <div
+                    style={{
+                      padding: '10px 14px',
+                      borderRadius: 9,
+                      marginBottom: 12,
+                      fontSize: 12.5,
+                      border: `1px solid ${licenseReport.passed ? 'rgba(16,185,129,0.45)' : 'rgba(239,68,68,0.45)'}`,
+                      background: licenseReport.passed ? 'var(--emerald-bg)' : 'var(--red-bg)',
+                    }}
+                  >
+                    <strong>
+                      {licenseReport.passed
+                        ? '✓ LICENSE POLICY PASS — 0 blocked components'
+                        : `✕ LICENSE POLICY FAIL — ${licenseReport.blockedCount} blocked component(s)`}
+                    </strong>
+                    <div style={{ marginTop: 4, fontFamily: 'var(--mono)', fontSize: 11.5 }}>
+                      Permissive: {licenseReport.summary.permissive} • Weak:{' '}
+                      {licenseReport.summary['weak-copyleft']} • Strong:{' '}
+                      {licenseReport.summary['strong-copyleft']} • Source-Avail:{' '}
+                      {licenseReport.summary['source-available']} • Unknown:{' '}
+                      {licenseReport.summary.unknown}
+                    </div>
+                  </div>
+
+                  <div className="table-wrap" style={{ maxHeight: 420, overflowY: 'auto' }}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Component</th>
+                          <th>License</th>
+                          <th>Risk Class</th>
+                          <th>Gate</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {licenseReport.entries.map((entry) => (
+                          <tr key={entry.componentRef}>
+                            <td>
+                              <code>
+                                {entry.componentName}@{entry.componentVersion}
+                              </code>
+                            </td>
+                            <td>
+                              <code>{entry.licenses.join(', ')}</code>
+                            </td>
+                            <td>
+                              <span
+                                className={`sev ${
+                                  entry.riskClass === 'strong-copyleft' ||
+                                  entry.riskClass === 'source-available'
+                                    ? 'error'
+                                    : entry.riskClass === 'weak-copyleft' ||
+                                        entry.riskClass === 'unknown'
+                                      ? 'warning'
+                                      : 'info'
+                                }`}
+                              >
+                                {entry.riskClass}
+                              </span>
+                            </td>
+                            <td>
+                              {entry.blocked ? (
+                                <span className="sev error">BLOCKED</span>
+                              ) : (
+                                <span className="free-tag">PASS</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Right: Interactive EU CRA Annex III / IV Product Risk Classifier */}
+            <div className="card" style={{ background: '#060b16' }}>
+              <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>
+                EU CRA Annex III &amp; IV Risk Classifier <span className="free-tag">Free</span>
+              </h3>
+              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 0 }}>
+                Determine whether your product qualifies for <strong>Module A self-assessment</strong>{' '}
+                or requires a <strong>Notified Body (Module B+C / H / EUCC)</strong> under Regulation
+                (EU) 2024/2847 Art. 32.
+              </p>
+
+              <div className="field" style={{ marginBottom: 14 }}>
+                <label>Select Statutory Product Category</label>
+                <select
+                  value={selectedCraCategoryId}
+                  onChange={(e) => {
+                    setSelectedCraCategoryId(e.target.value);
+                    setCraAppliedNotice(null);
+                  }}
+                >
+                  {CRA_PRODUCT_CATEGORIES.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div
+                style={{
+                  padding: 14,
+                  borderRadius: 10,
+                  border: `1px solid ${
+                    craClassification.selected.notifiedBodyRequired === 'yes'
+                      ? 'rgba(239,68,68,0.45)'
+                      : craClassification.selected.notifiedBodyRequired === 'conditional'
+                        ? 'rgba(245,158,11,0.45)'
+                        : 'rgba(16,185,129,0.45)'
+                  }`,
+                  background: 'rgba(15, 23, 42, 0.65)',
+                  marginBottom: 14,
+                  fontSize: 12.5,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                  <strong style={{ color: '#fff' }}>
+                    {craClassification.selected.annex.toUpperCase()}
+                  </strong>
+                  <span
+                    className={`sev ${
+                      craClassification.selected.notifiedBodyRequired === 'yes'
+                        ? 'error'
+                        : craClassification.selected.notifiedBodyRequired === 'conditional'
+                          ? 'warning'
+                          : 'info'
+                    }`}
+                  >
+                    Notified Body: {craClassification.selected.notifiedBodyRequired}
+                  </span>
+                </div>
+                <div style={{ marginBottom: 6 }}>
+                  <strong>Conformity Pathway:</strong> {craClassification.selected.conformityModules}
+                </div>
+                <div style={{ marginBottom: 6, color: 'var(--text-secondary)' }}>
+                  <strong>Guidance:</strong> {craClassification.notifiedBodyGuidance}
+                </div>
+                <div style={{ marginBottom: 6, color: 'var(--text-secondary)' }}>
+                  <strong>Examples:</strong> {craClassification.selected.examples}
+                </div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 11.5, color: '#7dd3fc', marginTop: 8 }}>
+                  • Art. 14 ENISA SRP: {craClassification.mandatoryDeadlines.enisaArt14Reporting}
+                  <br />• Full CE Mark &amp; Annex VII:{' '}
+                  {craClassification.mandatoryDeadlines.fullCeMarkAndAnnexVii}
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#fff' }}>
+                  Required Statutory Artifacts ({craClassification.requiredArtifacts.length})
+                </div>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                  {craClassification.requiredArtifacts.map((art, i) => (
+                    <li key={i}>{art}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-emerald"
+                style={{ width: '100%' }}
+                onClick={() => {
+                  setProductCategory(craClassification.productCategory);
+                  setCraAppliedNotice(
+                    `Applied "${craClassification.productCategory}" to Annex VII Packager.`,
+                  );
+                  setActiveTab('pack');
+                }}
+              >
+                Apply &ldquo;{craClassification.productCategory}&rdquo; to Annex VII Seal →
+              </button>
+              {craAppliedNotice && (
+                <div style={{ marginTop: 8, fontSize: 12, color: 'var(--emerald-soft)' }}>
+                  {craAppliedNotice}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

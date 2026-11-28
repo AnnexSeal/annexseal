@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  analyzeLicensePolicy,
+  CISA_KEV_TOTAL_COUNT,
+  classifyCraProduct,
   createAnnexViiBundle,
+  diffSboms,
   generateCsaf20Vex,
   generateEd25519Keypair,
   generateEnisaSrpDossier,
   generateOpenVex,
   healSbom,
+  mergeSboms,
   mintSignedLicenseKey,
   parseLockfile,
   parseSbomString,
@@ -236,5 +241,125 @@ describe('@annexseal/core', () => {
     const bad = verifyOfflineLicenseKey(forged, { publicKeyHex: kp.publicKeyHex, nowSeconds: now });
     expect(bad.valid).toBe(false);
     expect(bad.tier).toBe('free');
+  });
+
+  it('parses CycloneDX XML (1.4) and SPDX Tag-Value (.spdx) and heals both to BSI v2.1.0', () => {
+    const cdxXml = `<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.4" version="1">
+  <metadata>
+    <timestamp>2026-10-01T10:00:00Z</timestamp>
+    <component type="application" bom-ref="app-1"><name>med-pump</name><version>3.0.0</version></component>
+  </metadata>
+  <components>
+    <component type="library" bom-ref="c-log4j">
+      <group>org.apache.logging.log4j</group>
+      <name>log4j-core</name>
+      <version>2.14.1</version>
+      <purl>pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1</purl>
+      <licenses><license><id>Apache-2.0</id></license></licenses>
+    </component>
+  </components>
+</bom>`;
+    const xmlSbom = parseSbomString(cdxXml);
+    expect(xmlSbom.sourceFormat).toBe('cyclonedx-1.4');
+    expect(xmlSbom.components[0]?.name).toBe('log4j-core');
+    expect(scanOfflineKev(xmlSbom).some((m) => m.entry.cveId === 'CVE-2021-44228')).toBe(true);
+
+    const spdxTv = `SPDXVersion: SPDX-2.3
+DocumentNamespace: https://yocto.example.eu/spdx/image
+Creator: Organization: Yocto OEM (psirt@yocto.example.eu)
+Created: 2026-10-05T12:00:00Z
+PackageName: root-image
+SPDXID: SPDXRef-Root
+PackageVersion: 1.0.0
+PackageName: busybox
+SPDXID: SPDXRef-Busybox
+PackageVersion: 1.35.0
+PackageLicenseDeclared: GPL-2.0-only
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-Root
+Relationship: SPDXRef-Root DEPENDS_ON SPDXRef-Busybox`;
+    const tvSbom = parseSbomString(spdxTv);
+    expect(tvSbom.sourceFormat).toBe('spdx-2.3');
+    expect(tvSbom.rootComponent?.name).toBe('root-image');
+    expect(tvSbom.components[0]?.name).toBe('busybox');
+    expect(tvSbom.dependencies[0]?.dependsOn).toContain('SPDXRef-Busybox');
+  });
+
+  it('parses pnpm-lock.yaml and yarn.lock SRI SHA-512 digests and bundles 1,000+ CISA KEV entries', () => {
+    expect(CISA_KEV_TOTAL_COUNT).toBeGreaterThan(1000);
+    const pnpmLock = `lockfileVersion: '9.0'
+packages:
+  lodash@4.17.21:
+    resolution: {integrity: sha512-v2kDEe57lecTulaDIuNTPy3Ry4gLGJ6Z1O3vE1krgXZNrsQ+LFTGHVxVjcXPs17LhbZVGedAJv8XZ1tvj5FvSg==}
+`;
+    const pnpmPkgs = parseLockfile(pnpmLock, 'pnpm-lock');
+    expect(pnpmPkgs[0]?.name).toBe('lodash');
+    expect(pnpmPkgs[0]?.sha512Hex).toMatch(/^[a-f0-9]{128}$/);
+
+    const yarnLock = `# yarn lockfile v1
+
+axios@^1.6.0:
+  version "1.7.2"
+  resolved "https://registry.yarnpkg.com/axios/-/axios-1.7.2.tgz"
+  integrity sha512-PlhdFcillOINfeV7Ni6oF1TAEayyZBoZ8bcshTHqOYJYlrqzRK5hagpagky5o4HfCzzd1TRkXPMFq6cKk9rGmA==
+`;
+    const yarnPkgs = parseLockfile(yarnLock, 'yarn-lock');
+    expect(yarnPkgs[0]?.name).toBe('axios');
+    expect(yarnPkgs[0]?.version).toBe('1.7.2');
+    expect(yarnPkgs[0]?.sha512Hex).toMatch(/^[a-f0-9]{128}$/);
+  });
+
+  it('diffs two SBOMs for version bumps, copyleft escalations, and KEV drift + merges heterogeneous SBOMs', () => {
+    const sbomA = parseSbomString(dirtyCdx);
+    const sbomB = structuredClone(sbomA);
+    // Upgrade lodash to fixed 4.17.21, escalate chalk license to AGPL-3.0-only, add a new package
+    sbomB.components[0]!.version = '4.17.21';
+    sbomB.components[4]!.licenses = ['AGPL-3.0-only'];
+    sbomB.components.push({
+      bomRef: 'pkg-express',
+      type: 'library',
+      name: 'express',
+      version: '4.18.0',
+      purl: 'pkg:npm/express@4.18.0',
+      licenses: ['MIT'],
+      hashes: [],
+      externalReferences: [],
+      properties: [],
+    });
+
+    const diff = diffSboms(sbomA, sbomB, 'v2.4.1', 'v2.4.2');
+    expect(diff.added.length).toBe(1);
+    expect(diff.versionChanges.some((v) => v.name === 'lodash' && v.direction === 'upgraded')).toBe(true);
+    expect(diff.copyleftEscalations.length).toBe(1);
+    expect(diff.resolvedKevs.some((k) => k.entry.cveId === 'CVE-2021-23337')).toBe(true);
+
+    // Copyleft policy gate catches AGPL-3.0-only
+    const licReport = analyzeLicensePolicy(sbomB, { blockStrongCopyleft: true });
+    expect(licReport.passed).toBe(false);
+    expect(licReport.summary['strong-copyleft']).toBe(1);
+
+    // Multi-SBOM merger combines CDX + SPDX cleanly and deduplicates shared refs
+    const spdxSbom = parseSbomString(dirtySpdx);
+    const merged = mergeSboms([sbomA, spdxSbom], {
+      productName: 'unified-edge-suite',
+      productVersion: '3.0.0',
+      supplierName: 'EuroEdge GmbH',
+      supplierEmail: 'psirt@euroedge.eu',
+    });
+    expect(merged.inputCount).toBe(2);
+    expect(merged.deduplicatedComponents).toBeGreaterThanOrEqual(7);
+    expect(merged.mergedCanonical.rootComponent?.name).toBe('unified-edge-suite');
+
+    // CRA classifier + FDA 510(k) / CISA 2025 profiles
+    const cls = classifyCraProduct('annex-iii-c2-firewalls-ids');
+    expect(cls.productCategory).toBe('important-class-ii');
+    expect(cls.selected.notifiedBodyRequired).toBe('yes');
+
+    const fdaReport = validateSbom(sbomA, { profile: 'us-fda-510k' });
+    expect(fdaReport.profile).toBe('us-fda-510k');
+    expect(fdaReport.findings.some((f) => f.ruleId === 'CRA-002' && f.severity === 'error')).toBe(true);
+
+    const cisaReport = validateSbom(sbomA, { profile: 'cisa-2025-min' });
+    expect(cisaReport.profile).toBe('cisa-2025-min');
   });
 });
