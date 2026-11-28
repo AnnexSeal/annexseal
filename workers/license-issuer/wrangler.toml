@@ -5,9 +5,9 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 KEY_ID = "anx-prod-2026-1"
-TEAM_MONTHLY_PRODUCT_ID = "pdt_0NsuukExIHfWaYqQqnOhD"
-TEAM_ANNUAL_PRODUCT_ID = "pdt_0NsuusNoj8GaADoJkWib0"
-ORG_ANNUAL_PRODUCT_ID = "pdt_0NsuuzXMaW26SQQlGqk6G"
+TEAM_MONTHLY_PRODUCT_ID = "pdt_0NsvE3juaCkUmlTJ6OIkB"
+TEAM_ANNUAL_PRODUCT_ID = "pdt_0NsvEV90xSlfxLXu0FJpb"
+ORG_ANNUAL_PRODUCT_ID = "pdt_0NsvEcvbMtkCZHXkx1eKs"
 
 [[kv_namespaces]]
 binding = "LICENSES"

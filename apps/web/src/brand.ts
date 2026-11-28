@@ -5,15 +5,15 @@ export const BRAND = {
   url: 'https://annexseal.pages.dev',
   supportEmail: 'annexseal@gmail.com',
   npmPackage: 'annexseal',
-  githubRepo: 'https://github.com/annexseal/annexseal',
-  // Currently wired to Dodo Payments Test Mode — swap to https://checkout.dodopayments.com + Live Product IDs upon approval
+  githubRepo: 'https://github.com/AnnexSeal/annexseal',
+  // Live Mode Dodo Payments checkout URLs (Merchant of Record -> Wise Business)
   checkout: {
     teamMonthly:
-      'https://test.checkout.dodopayments.com/buy/pdt_0NsuukExIHfWaYqQqnOhD?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
+      'https://checkout.dodopayments.com/buy/pdt_0NsvE3juaCkUmlTJ6OIkB?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
     teamAnnual:
-      'https://test.checkout.dodopayments.com/buy/pdt_0NsuusNoj8GaADoJkWib0?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
+      'https://checkout.dodopayments.com/buy/pdt_0NsvEV90xSlfxLXu0FJpb?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
     orgAnnual:
-      'https://test.checkout.dodopayments.com/buy/pdt_0NsuuzXMaW26SQQlGqk6G?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
+      'https://checkout.dodopayments.com/buy/pdt_0NsvEcvbMtkCZHXkx1eKs?quantity=1&redirect_url=https%3A%2F%2Fannexseal.pages.dev%2Fclaim%2F',
   },
   pricing: {
     teamMonthly: '$49/mo',
