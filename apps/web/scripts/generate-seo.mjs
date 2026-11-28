@@ -5,7 +5,7 @@ import { BSI_CRA_RULES, BUILTIN_KEV_INDEX } from '../../../packages/core/dist/in
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = resolve(__dirname, '../dist');
-const SITE = 'https://annexseal.dev';
+const SITE = 'https://annexseal.pages.dev';
 const TODAY = '2026-11-24';
 
 function esc(str) {

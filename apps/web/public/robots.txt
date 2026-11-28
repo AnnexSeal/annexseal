@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://annexseal.dev/sitemap.xml
+Sitemap: https://annexseal.pages.dev/sitemap.xml
