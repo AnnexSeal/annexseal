@@ -12,6 +12,7 @@ import type {
 
 function decodeXmlEntities(str: string): string {
   return str
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')

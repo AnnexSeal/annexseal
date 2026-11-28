@@ -189,6 +189,7 @@ export function App() {
           <WorkbenchView
             initialTab={workbenchTab}
             isPro={isPro}
+            licensePayload={licenseStatus.valid ? licenseStatus.payload : undefined}
             onRequirePro={requireProOrOpenModal}
           />
         )}

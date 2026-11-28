@@ -1,3 +1,7 @@
+/*
+ * AnnexSeal Pro Module — Governed by LICENSE-COMMERCIAL.md
+ * Production/commercial execution requires a valid AnnexSeal Pro/Org license.
+ */
 import { serializeCycloneDx16, serializeSpdx301 } from '../healer/convert.js';
 import {
   generateEd25519Keypair,
@@ -158,7 +162,15 @@ function buildAuditorHtmlReport(
     <tr><th>Artifact</th><th>Digest / Key</th></tr>
     <tr><td>CycloneDX 1.6 SBOM (SHA-256)</td><td><code>${cdxSha256}</code></td></tr>
     <tr><td>SPDX 3.0.1 JSON-LD SBOM (SHA-256)</td><td><code>${spdxSha256}</code></td></tr>
-    <tr><td>Ed25519 Signing Public Key</td><td><code>${publicKeyHex}</code></td></tr>
+    <tr><td>Ed25519 Signing Public Key</td><td><code>${publicKeyHex}</code></td></tr>${
+      meta.licensedTo
+        ? `\n    <tr><td>AnnexSeal License Attribution</td><td>${escapeHtml(
+            meta.licensedTo.org
+              ? `${meta.licensedTo.org} (${meta.licensedTo.email})`
+              : meta.licensedTo.email,
+          )} — <code>${escapeHtml(meta.licensedTo.tier)}</code></td></tr>`
+        : ''
+    }
   </table>
 
   <h2>Risk Assessment &amp; Vulnerability Handling (Annex VII §2–§4)</h2>
@@ -272,6 +284,7 @@ export function createAnnexViiBundle(
     },
     signingAlgorithm: 'Ed25519',
     publicKeyHex: keypair.publicKeyHex,
+    ...(meta.licensedTo ? { licensedTo: meta.licensedTo } : {}),
     files: fileRecords,
   };
 

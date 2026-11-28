@@ -66,4 +66,10 @@ npx annexseal verify release-annex-vii.zip
 - `packages/cli` — `annexseal` CLI binary
 - `action/` — Publishable GitHub Action (`AnnexSeal/annexseal`)
 - `apps/web` — `$0/mo` Cloudflare Pages 100% browser-local workbench (`CSP connect-src 'none'`) + 90-page programmatic SEO hub
-- `workers/license-issuer` — `$0/mo` Cloudflare Worker for Dodo Payments webhook → offline Ed25519 license key minting
+- `workers/license-issuer` — `$0/mo` Cloudflare Worker for Dodo Payments webhook → offline Ed25519 license key minting & optional Resend auto-email delivery
+
+## Licensing
+
+AnnexSeal uses a dual license (see [`LICENSE`](./LICENSE) and [`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md)):
+- **Free / Community Modules (MIT):** SBOM & lockfile parsers, BSI/CRA/FDA/CISA validator, offline KEV matcher, Release Diff, Copyleft License Gate, EU CRA Classifier, and Annex VII tamper verifier (`validate`, `diff`, `licenses`, `classify`, `verify`).
+- **Pro / Commercial Modules (AnnexSeal Commercial Source-Available License):** Auto-Healer, Multi-SBOM Merger, OpenVEX/CSAF 2.0 exporters, Ed25519 10-Year Annex VII Packager, and ENISA SRP Dossier generator (`heal`, `merge`, `convert`, `vex`, `pack`, `enisa-dossier`). Source is visible for air-gapped security auditing; production/commercial execution requires a valid offline `ANX1` key.

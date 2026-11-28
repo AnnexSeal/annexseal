@@ -103,6 +103,7 @@ function ensureParentDir(filePath: string): void {
 function checkProLicense(flags: Record<string, string | boolean>): {
   ok: boolean;
   demo: boolean;
+  payload?: { sub: string; org?: string; tier: 'team-pro' | 'org-airgapped'; orderId?: string };
   reason?: string;
 } {
   if (flagBool(flags, 'demo')) {
@@ -112,7 +113,7 @@ function checkProLicense(flags: Record<string, string | boolean>): {
   const pubKey = flagStr(flags, 'license-pubkey') ?? process.env.ANNEXSEAL_PUBLIC_KEY;
   const res = verifyOfflineLicenseKey(key, { publicKeyHex: pubKey });
   if (res.valid && hasProEntitlement(res.tier)) {
-    return { ok: true, demo: false };
+    return { ok: true, demo: false, ...(res.payload ? { payload: res.payload } : {}) };
   }
   return {
     ok: false,
@@ -193,7 +194,8 @@ export function runCli(argv: string[] = process.argv): number {
     }
 
     if (command === 'classify') {
-      if (flagBool(flags, 'list') || !flagStr(flags, 'category-id', 'id')) {
+      const catId = flagStr(flags, 'category-id', 'category', 'id');
+      if (flagBool(flags, 'list') || !catId) {
         console.log(
           CRA_PRODUCT_CATEGORIES.map(
             (c) => `${c.id.padEnd(28)} [${c.productCategory.padEnd(18)}] ${c.title}`,
@@ -201,7 +203,7 @@ export function runCli(argv: string[] = process.argv): number {
         );
         return 0;
       }
-      const res = classifyCraProduct(flagStr(flags, 'category-id', 'id')!);
+      const res = classifyCraProduct(catId);
       console.log(JSON.stringify(res, null, 2));
       return 0;
     }
@@ -522,6 +524,16 @@ export function runCli(argv: string[] = process.argv): number {
         cvdPolicyUrl: flagStr(flags, 'cvd-url') ?? 'https://example.eu/.well-known/security.txt',
         securityContactEmail: manufacturerEmail,
         signingPrivateKeyHex: flagStr(flags, 'signing-key'),
+        ...(lic.payload
+          ? {
+              licensedTo: {
+                ...(lic.payload.org ? { org: lic.payload.org } : {}),
+                email: lic.payload.sub,
+                tier: lic.payload.tier,
+                ...(lic.payload.orderId ? { orderId: lic.payload.orderId } : {}),
+              },
+            }
+          : {}),
       };
 
       const bundle = createAnnexViiBundle(healed.healedCanonical, meta);

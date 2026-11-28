@@ -13,6 +13,7 @@ import {
   type EnisaSrpDossier,
   type EnisaSrpStage,
   type HealResult,
+  type LicensePayload,
   type LicensePolicyReport,
   type SbomDiffResult,
   type SbomMergeResult,
@@ -55,6 +56,7 @@ interface PackWorkerPayload {
 interface WorkbenchViewProps {
   initialTab?: WorkbenchTab;
   isPro: boolean;
+  licensePayload?: LicensePayload;
   onRequirePro: (featureName: string) => boolean;
 }
 
@@ -74,6 +76,7 @@ function downloadText(content: string, filename: string, mime = 'application/jso
 export function WorkbenchView({
   initialTab = 'inspect',
   isPro,
+  licensePayload,
   onRequirePro,
 }: WorkbenchViewProps) {
   const workerRef = useRef<Worker | null>(null);
@@ -471,6 +474,16 @@ export function WorkbenchView({
           cvdPolicyUrl,
           securityContactEmail: supplierEmail,
           vexStatements,
+          ...(licensePayload
+            ? {
+                licensedTo: {
+                  ...(licensePayload.org ? { org: licensePayload.org } : {}),
+                  email: licensePayload.sub,
+                  tier: licensePayload.tier,
+                  ...(licensePayload.orderId ? { orderId: licensePayload.orderId } : {}),
+                },
+              }
+            : {}),
         },
       });
       setPackResult(res);

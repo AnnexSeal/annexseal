@@ -48,6 +48,7 @@ export {
 export {
   DEFAULT_LICENSE_PUBLIC_KEY_HEX,
   LICENSE_KEY_PREFIX,
+  REVOKED_ORDER_IDS,
   mintSignedLicenseKey,
   verifyOfflineLicenseKey,
   hasProEntitlement,

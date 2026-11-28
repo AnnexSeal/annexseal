@@ -266,6 +266,12 @@ export interface AnnexViiMetadata {
   signatoryTitle?: string;
   signingPrivateKeyHex?: string;
   vexStatements?: VexStatementInput[];
+  licensedTo?: {
+    org?: string;
+    email: string;
+    tier: LicenseTier;
+    orderId?: string;
+  };
 }
 
 export interface AnnexViiBundleResult {
@@ -356,6 +362,7 @@ export interface LicenseVerificationResult {
   tier: LicenseTier;
   payload?: LicensePayload;
   expired?: boolean;
+  revoked?: boolean;
   reason?: string;
 }
 

@@ -1,0 +1,59 @@
+AnnexSeal Dual License
+======================
+
+AnnexSeal is distributed under a dual-licensing model:
+
+1. COMMUNITY / FREE MODULES — MIT License
+-----------------------------------------
+The following modules and CLI commands are licensed under the MIT License
+(full text below):
+  - SBOM & Lockfile Parsers (packages/core/src/parsers/*)
+  - BSI TR-03183-2 / EU CRA / US FDA 510(k) / CISA 2025 Rules & Validator
+    (packages/core/src/rules/*, packages/core/src/validator/*)
+  - Release Diff Engine (packages/core/src/diff/*)
+  - EU CRA Annex III / IV Product Classifier (packages/core/src/cra/*)
+  - Offline CISA KEV Matcher (packages/core/src/vex/kev-index.ts,
+    packages/core/src/vex/cisa-kev-catalog.ts, scanOfflineKev)
+  - Offline Annex VII Bundle Tamper Verifier (verifyAnnexViiBundle)
+  - CLI commands: validate, diff, licenses, classify, verify, license, keygen
+
+2. PRO / COMMERCIAL MODULES — AnnexSeal Commercial Source-Available License
+---------------------------------------------------------------------------
+The following modules and features are source-available for security auditing,
+air-gapped inspection, and non-commercial evaluation, and are governed by the
+AnnexSeal Commercial License in LICENSE-COMMERCIAL.md:
+  - Deterministic SBOM Auto-Healer & Bidirectional Converter
+    (packages/core/src/healer/*)
+  - Multi-SBOM Merger & Deduplicator (packages/core/src/merge/*)
+  - OpenVEX v0.2.0 & CSAF 2.0 VEX Exporters (generateOpenVex, generateCsaf20Vex)
+  - Signed 10-Year EU CRA Annex VII Packager (createAnnexViiBundle)
+  - ENISA SRP 24h / 72h / 14d Dossier Generator (packages/core/src/packager/enisa-srp.ts)
+  - CLI commands: heal, merge, convert, vex, pack, enisa-dossier
+
+Production or commercial execution of Pro modules, or removal/circumvention of
+offline license verification (verifyOfflineLicenseKey), requires an active
+AnnexSeal Team Pro or Org Air-Gapped license: https://annexseal.pages.dev/#pricing
+
+==============================================================================
+
+MIT License (Applies ONLY to Community / Free Modules listed in Section 1)
+
+Copyright (c) 2026 AnnexSeal
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

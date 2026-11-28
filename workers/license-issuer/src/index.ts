@@ -15,6 +15,9 @@ export interface Env {
   ANNEXSEAL_SIGNING_PRIVKEY_HEX: string;
   LICENSES?: KVNamespace;
   CORS_ORIGIN?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+  CLAIM_URL?: string;
 }
 
 interface DodoWebhookEvent {
@@ -156,6 +159,103 @@ function resolveCorsOrigin(request: Request, env: Env): string {
   return env.CORS_ORIGIN ?? 'https://annexseal.dev';
 }
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Fail-safe automatic email delivery of offline Ed25519 license keys via Resend HTTP API
+ * ($0/mo free tier: 3,000 emails/mo). Never throws — webhook fulfillment succeeds even if
+ * email is unconfigured or temporarily unreachable.
+ */
+async function sendLicenseEmail(
+  env: Env,
+  record: StoredLicenseRecord,
+  isRenewal: boolean,
+  customerName?: string,
+): Promise<{ sent: boolean; reason?: string }> {
+  if (!env.RESEND_API_KEY?.trim()) {
+    return { sent: false, reason: 'RESEND_API_KEY not configured' };
+  }
+
+  const from = env.EMAIL_FROM?.trim() || 'AnnexSeal Licensing <onboarding@resend.dev>';
+  const claimBase = env.CLAIM_URL?.trim() || 'https://annexseal.pages.dev/claim/';
+  const claimLink = `${claimBase}?order_id=${encodeURIComponent(record.orderId)}&email=${encodeURIComponent(record.email)}`;
+  const expDate = new Date(record.expiresAt * 1000).toISOString().slice(0, 10);
+  const tierLabel = record.tier === 'org-airgapped' ? 'Org Air-Gapped' : 'Team Pro';
+  const greeting = customerName ? `Hi ${customerName},` : 'Hello,';
+
+  const subject = isRenewal
+    ? `[AnnexSeal] Your Renewed Offline License Key (${tierLabel} — Valid Until ${expDate})`
+    : `[AnnexSeal] Your Offline Ed25519 License Key (${tierLabel})`;
+
+  const text = [
+    greeting,
+    '',
+    isRenewal
+      ? `Your AnnexSeal ${tierLabel} subscription has renewed! Here is your refreshed offline Ed25519 license key (valid through ${expDate}):`
+      : `Thank you for subscribing to AnnexSeal ${tierLabel}. Here is your 100% air-gapped Ed25519 license key (valid through ${expDate}):`,
+    '',
+    record.licenseKey,
+    '',
+    '1-Click Browser Activation / Key Backup:',
+    claimLink,
+    '',
+    'CLI / GitHub Actions Usage (0 bytes telemetry, 100% offline):',
+    `  export ANNEXSEAL_LICENSE_KEY="${record.licenseKey}"`,
+    '  npx annexseal heal sbom.json -o healed-1.6.json',
+    '',
+    `Order / Subscription ID: ${record.orderId}`,
+    'Support: annexseal@gmail.com',
+  ].join('\n');
+
+  const html = `
+    <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;line-height:1.55">
+      <h2 style="color:#0284c7;margin-bottom:8px">AnnexSeal — ${isRenewal ? 'Renewed' : 'Your'} Offline License Key (${escapeHtml(tierLabel)})</h2>
+      <p>${escapeHtml(greeting)}</p>
+      <p>${
+        isRenewal
+          ? `Your AnnexSeal <strong>${escapeHtml(tierLabel)}</strong> subscription has renewed. Replace your previous key with the refreshed offline key below (valid through <strong>${escapeHtml(expDate)}</strong>):`
+          : `Thank you for subscribing to AnnexSeal <strong>${escapeHtml(tierLabel)}</strong>. Your 100% air-gapped Ed25519 license key is ready (valid through <strong>${escapeHtml(expDate)}</strong>):`
+      }</p>
+      <pre style="background:#0f172a;color:#34d399;padding:14px;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:12px">${escapeHtml(record.licenseKey)}</pre>
+      <p><a href="${escapeHtml(claimLink)}" style="display:inline-block;background:#0ea5e9;color:#ffffff;font-weight:700;padding:10px 18px;border-radius:7px;text-decoration:none">Activate in Browser Workbench →</a></p>
+      <p style="font-size:13px;color:#475569"><strong>CLI / GitHub Actions (zero phone-home):</strong><br/>
+        <code>export ANNEXSEAL_LICENSE_KEY="${escapeHtml(record.licenseKey)}"</code></p>
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0"/>
+      <p style="font-size:12px;color:#64748b">Order ID: <code>${escapeHtml(record.orderId)}</code> • Need help? Reply or email <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a>.</p>
+    </div>`;
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${env.RESEND_API_KEY.trim()}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [record.email],
+        reply_to: 'annexseal@gmail.com',
+        subject,
+        text,
+        html,
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      return { sent: false, reason: `Resend HTTP ${res.status}` };
+    }
+    return { sent: true };
+  } catch (err) {
+    return { sent: false, reason: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -286,7 +386,14 @@ export default {
         await env.LICENSES.put(`email:${email}`, serialized);
       }
 
-      return jsonResponse({ ok: true, record }, 200, cors);
+      const emailResult = await sendLicenseEmail(
+        env,
+        record,
+        event.type === 'subscription.renewed',
+        data.customer?.name,
+      );
+
+      return jsonResponse({ ok: true, record, emailSent: emailResult.sent }, 200, cors);
     }
 
     if (request.method === 'POST' && url.pathname === '/lookup') {

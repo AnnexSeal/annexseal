@@ -1,3 +1,7 @@
+/*
+ * AnnexSeal Pro Module — Governed by LICENSE-COMMERCIAL.md
+ * Production/commercial execution requires a valid AnnexSeal Pro/Org license.
+ */
 import { deterministicUuid, serializeCycloneDx16, serializeSpdx301 } from '../healer/convert.js';
 import type {
   CanonicalComponent,

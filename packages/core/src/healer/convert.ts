@@ -1,3 +1,7 @@
+/*
+ * AnnexSeal Pro Module — Governed by LICENSE-COMMERCIAL.md
+ * Production/commercial execution requires a valid AnnexSeal Pro/Org license.
+ */
 import type { CanonicalComponent, CanonicalContact, CanonicalSbom } from '../types.js';
 
 function serializeCdxOrg(contact?: CanonicalContact): Record<string, unknown> | undefined {

@@ -8,6 +8,7 @@ KEY_ID = "anx-prod-2026-1"
 TEAM_MONTHLY_PRODUCT_ID = "pdt_0NsvE3juaCkUmlTJ6OIkB"
 TEAM_ANNUAL_PRODUCT_ID = "pdt_0NsvEV90xSlfxLXu0FJpb"
 ORG_ANNUAL_PRODUCT_ID = "pdt_0NsvEcvbMtkCZHXkx1eKs"
+CLAIM_URL = "https://annexseal.pages.dev/claim/"
 
 [[kv_namespaces]]
 binding = "LICENSES"
@@ -16,3 +17,6 @@ id = "4dcd16f9901f4a11bf8251122c16c8ad"
 # Set secrets via Wrangler (NEVER commit private keys or webhook secrets!):
 #   npx wrangler secret put DODO_WEBHOOK_SECRET
 #   npx wrangler secret put ANNEXSEAL_SIGNING_PRIVKEY_HEX
+# Optional ($0/mo Resend free tier — 3,000 emails/mo) for automatic checkout & renewal key emails:
+#   npx wrangler secret put RESEND_API_KEY
+#   npx wrangler secret put EMAIL_FROM  (e.g. "AnnexSeal <licenses@annexseal.dev>")

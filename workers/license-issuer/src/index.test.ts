@@ -120,4 +120,65 @@ describe('@annexseal/license-issuer', () => {
     const res = await worker.fetch(req, env);
     expect(res.status).toBe(401);
   });
+
+  it('sends automatic license email on renewal via Resend and fails safely if email errors', async () => {
+    const kp = generateEd25519Keypair();
+    const secretB64 = btoa('renewal-secret-key-2026');
+    const kv = createMemoryKv();
+    const sentPayloads: Array<Record<string, unknown>> = [];
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      sentPayloads.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+      return new Response(JSON.stringify({ id: 'email_123' }), { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      const env: Env = {
+        KEY_ID: 'anx-test-1',
+        TEAM_MONTHLY_PRODUCT_ID: 'pdt_monthly',
+        TEAM_ANNUAL_PRODUCT_ID: 'pdt_annual',
+        ORG_ANNUAL_PRODUCT_ID: 'pdt_org',
+        DODO_WEBHOOK_SECRET: `whsec_${secretB64}`,
+        ANNEXSEAL_SIGNING_PRIVKEY_HEX: kp.privateKeyHex,
+        LICENSES: kv,
+        RESEND_API_KEY: 're_test_key',
+        EMAIL_FROM: 'AnnexSeal <licenses@annexseal.dev>',
+      };
+
+      const body = JSON.stringify({
+        type: 'subscription.renewed',
+        data: {
+          subscription_id: 'sub_dodo_777',
+          product_id: 'pdt_annual',
+          customer: { email: 'ops@acme-robotics.eu', name: 'Acme Robotics GmbH' },
+        },
+      });
+      const ts = String(Math.floor(Date.now() / 1000));
+      const sig = signStandardWebhook('msg_ren_1', ts, body, secretB64);
+
+      const req = new Request('https://license.annexseal.dev/webhooks/dodo', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'webhook-id': 'msg_ren_1',
+          'webhook-timestamp': ts,
+          'webhook-signature': sig,
+        },
+        body,
+      });
+
+      const res = await worker.fetch(req, env);
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as { ok: boolean; emailSent: boolean; record: { licenseKey: string } };
+      expect(json.ok).toBe(true);
+      expect(json.emailSent).toBe(true);
+      expect(sentPayloads.length).toBe(1);
+      expect(sentPayloads[0]?.to).toEqual(['ops@acme-robotics.eu']);
+      expect(String(sentPayloads[0]?.subject)).toContain('Renewed');
+      expect(String(sentPayloads[0]?.text)).toContain(json.record.licenseKey);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
 });

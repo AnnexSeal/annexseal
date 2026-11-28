@@ -1,3 +1,7 @@
+/*
+ * AnnexSeal Pro Module — Governed by LICENSE-COMMERCIAL.md
+ * Production/commercial execution requires a valid AnnexSeal Pro/Org license.
+ */
 import type { EnisaSrpDossier, EnisaSrpInput } from '../types.js';
 
 export const ENISA_SRP_PORTAL_URL = 'https://portal.cra-srp.enisa.europa.eu';

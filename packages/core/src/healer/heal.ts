@@ -1,3 +1,7 @@
+/*
+ * AnnexSeal Pro Module — Governed by LICENSE-COMMERCIAL.md
+ * Production/commercial execution requires a valid AnnexSeal Pro/Org license.
+ */
 import { sha512 } from '@noble/hashes/sha512';
 import { bytesToHex } from '@noble/hashes/utils';
 import { encodeNpmPurl, parseLockfile } from '../parsers/lockfiles.js';

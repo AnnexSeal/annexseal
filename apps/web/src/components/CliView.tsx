@@ -93,7 +93,7 @@ export function CliView({ onOpenPricing }: { onOpenPricing: () => void }) {
       <div className="container">
         <div className="band-header">
           <div className="eyebrow" style={{ marginBottom: 12 }}>
-            MIT Core Engine • Node.js 20+ • GitHub Actions Marketplace
+            MIT Free Core • Commercial Pro • Node.js 20+ • GitHub Actions Marketplace
           </div>
           <h2 className="band-title">CLI &amp; CI/CD Automation (Zero Cloud Dependencies)</h2>
           <p className="band-sub">

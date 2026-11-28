@@ -19,6 +19,12 @@ export const DEFAULT_LICENSE_PUBLIC_KEY_HEX =
 
 export const LICENSE_KEY_PREFIX = 'ANX1';
 
+/**
+ * Offline revocation list for refunded, charged-back, or compromised order IDs.
+ * Updated via normal package/web releases without requiring any phone-home network calls.
+ */
+export const REVOKED_ORDER_IDS: ReadonlySet<string> = new Set<string>([]);
+
 export function mintSignedLicenseKey(
   payload: LicensePayload,
   privateKeyHex: string,
@@ -36,6 +42,7 @@ export function verifyOfflineLicenseKey(
   options?: {
     publicKeyHex?: string;
     nowSeconds?: number;
+    revokedOrderIds?: ReadonlySet<string>;
   },
 ): LicenseVerificationResult {
   if (!key || !key.trim()) {
@@ -71,6 +78,17 @@ export function verifyOfflineLicenseKey(
 
     if (payload.v !== 1 || (payload.tier !== 'team-pro' && payload.tier !== 'org-airgapped')) {
       return { valid: false, tier: 'free', reason: 'Unsupported license version or tier.' };
+    }
+
+    const revokedSet = options?.revokedOrderIds ?? REVOKED_ORDER_IDS;
+    if (payload.orderId && revokedSet.has(payload.orderId)) {
+      return {
+        valid: false,
+        tier: 'free',
+        payload,
+        revoked: true,
+        reason: `License order ${payload.orderId} has been revoked.`,
+      };
     }
 
     const now = options?.nowSeconds ?? Math.floor(Date.now() / 1000);

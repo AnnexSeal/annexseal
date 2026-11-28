@@ -241,6 +241,16 @@ describe('@annexseal/core', () => {
     const bad = verifyOfflineLicenseKey(forged, { publicKeyHex: kp.publicKeyHex, nowSeconds: now });
     expect(bad.valid).toBe(false);
     expect(bad.tier).toBe('free');
+
+    // Revoked orderId (e.g., chargeback / refund revocation list)
+    const revoked = verifyOfflineLicenseKey(validKey, {
+      publicKeyHex: kp.publicKeyHex,
+      nowSeconds: now,
+      revokedOrderIds: new Set(['dodo_ord_123']),
+    });
+    expect(revoked.valid).toBe(false);
+    expect(revoked.revoked).toBe(true);
+    expect(revoked.tier).toBe('free');
   });
 
   it('parses CycloneDX XML (1.4) and SPDX Tag-Value (.spdx) and heals both to BSI v2.1.0', () => {
