@@ -6,14 +6,24 @@ import {
 } from '@annexseal/core';
 import { BRAND } from './brand.js';
 import { CliView } from './components/CliView.js';
+import {
+  AnnexSealMark,
+  IconArrowRight,
+  IconCheck,
+  IconKey,
+  IconMoon,
+  IconSun,
+} from './components/Icons.js';
 import { LicenseModal } from './components/LicenseModal.js';
 import { OverviewView } from './components/OverviewView.js';
 import { PricingView } from './components/PricingView.js';
 import { WorkbenchView, type WorkbenchTab } from './components/WorkbenchView.js';
 
 type ActiveView = 'overview' | 'workbench' | 'cli' | 'pricing';
+type ThemeMode = 'paper' | 'carbon';
 
 const LICENSE_STORAGE_KEY = 'annexseal_offline_license_v1';
+const THEME_STORAGE_KEY = 'annexseal_theme_v1';
 
 function parseHashToView(): ActiveView {
   if (typeof window === 'undefined') return 'overview';
@@ -24,9 +34,21 @@ function parseHashToView(): ActiveView {
   return 'overview';
 }
 
+function getInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'paper';
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'carbon' || saved === 'paper') return saved;
+  } catch {
+    // ignore storage restrictions
+  }
+  return 'paper';
+}
+
 export function App() {
   const [view, setView] = useState<ActiveView>(parseHashToView);
   const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>('inspect');
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
 
   const [licenseKeyInput, setLicenseKeyInput] = useState<string>(() => {
     try {
@@ -44,6 +66,23 @@ export function App() {
   const [modalPromptFeature, setModalPromptFeature] = useState<string | null>(null);
 
   const isPro = hasProEntitlement(licenseStatus.tier);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    root.setAttribute('data-theme', theme);
+    void root.offsetHeight;
+    root.classList.remove('theme-switching');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'carbon' ? '#0B0C0E' : '#F3F2EC');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage restrictions
+    }
+  }, [theme]);
 
   useEffect(() => {
     const onHash = () => setView(parseHashToView());
@@ -94,7 +133,7 @@ export function App() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Clean Top Navigation */}
+      {/* Precision Architectural Navigation */}
       <header className="topbar">
         <div className="container-wide topbar-inner">
           <div className="brand-group">
@@ -103,42 +142,44 @@ export function App() {
               className="brand-lockup"
               onClick={() => navigate('overview')}
             >
-              <span className="brand-mark">AS</span>
+              <AnnexSealMark size={26} />
               <span>{BRAND.name}</span>
+              <span className="brand-version">v1.1</span>
             </button>
             <span
-              className="egress-pill"
-              title="Strict edge Content-Security-Policy connect-src 'none' prevents any data from leaving your browser"
+              className="egress-telemetry"
+              title="Strict edge Content-Security-Policy connect-src 'none' prevents any SBOM or binary data from leaving your browser"
             >
-              <span className="egress-dot" /> 0 Bytes Egress
+              <span className="egress-led" />
+              0B EGRESS · CSP
             </span>
           </div>
 
-          <nav className="nav-pills" aria-label="Primary navigation">
+          <nav className="nav-rail" aria-label="Primary navigation">
             <button
               type="button"
-              className={`nav-pill ${view === 'overview' ? 'active' : ''}`}
+              className={`nav-item ${view === 'overview' ? 'active' : ''}`}
               onClick={() => navigate('overview')}
             >
               Overview
             </button>
             <button
               type="button"
-              className={`nav-pill ${view === 'workbench' ? 'active' : ''}`}
+              className={`nav-item ${view === 'workbench' ? 'active' : ''}`}
               onClick={() => navigate('workbench')}
             >
               Workbench
             </button>
             <button
               type="button"
-              className={`nav-pill ${view === 'cli' ? 'active' : ''}`}
+              className={`nav-item ${view === 'cli' ? 'active' : ''}`}
               onClick={() => navigate('cli')}
             >
               CLI &amp; Action
             </button>
             <button
               type="button"
-              className={`nav-pill ${view === 'pricing' ? 'active' : ''}`}
+              className={`nav-item ${view === 'pricing' ? 'active' : ''}`}
               onClick={() => navigate('pricing')}
             >
               Pricing
@@ -151,13 +192,24 @@ export function App() {
             </a>
             <button
               type="button"
-              className={`btn btn-sm ${isPro ? 'btn-emerald' : 'btn-ghost'}`}
+              className="theme-switch"
+              aria-label={`Switch to ${theme === 'paper' ? 'Carbon dark' : 'Archival paper'} theme`}
+              title={`Theme: ${theme === 'paper' ? 'Archival Paper' : 'Braun Carbon'} (click to toggle)`}
+              onClick={() => setTheme((t) => (t === 'paper' ? 'carbon' : 'paper'))}
+            >
+              {theme === 'paper' ? <IconMoon size={13} /> : <IconSun size={13} />}
+              <span>{theme === 'paper' ? 'Carbon' : 'Paper'}</span>
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${isPro ? 'btn-ok' : 'btn-ghost'}`}
               onClick={() => {
                 setModalPromptFeature(null);
                 setShowLicenseModal(true);
               }}
             >
-              {isPro ? `✓ ${licenseStatus.tier.toUpperCase()}` : 'Activate Key'}
+              {isPro ? <IconCheck size={13} /> : <IconKey size={13} />}
+              {isPro ? licenseStatus.tier.toUpperCase() : 'Activate Key'}
             </button>
             {view !== 'workbench' && (
               <button
@@ -165,7 +217,8 @@ export function App() {
                 className="btn btn-sm btn-primary"
                 onClick={() => navigate('workbench', 'inspect')}
               >
-                Open Workbench →
+                Workbench
+                <IconArrowRight size={13} />
               </button>
             )}
           </div>
@@ -205,30 +258,63 @@ export function App() {
         )}
       </div>
 
-      {/* Structured 4-Column Footer */}
+      {/* Structured 4-Column Archival Footer */}
       <footer className="footer">
         <div className="container">
           <div className="footer-grid">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <span className="brand-mark" style={{ width: 24, height: 24, fontSize: 10 }}>
-                  AS
-                </span>
-                <strong style={{ color: '#fff', fontSize: 15 }}>{BRAND.name}</strong>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 12 }}>
+                <AnnexSealMark size={24} />
+                <strong style={{ color: 'var(--ink)', fontSize: 15, letterSpacing: '-0.02em' }}>
+                  {BRAND.name}
+                </strong>
               </div>
-              <p style={{ margin: 0, maxWidth: 300, color: 'var(--text-secondary)', fontSize: 13 }}>
+              <p style={{ margin: 0, maxWidth: 310, color: 'var(--text-secondary)', fontSize: 13 }}>
                 Zero-egress EU Cyber Resilience Act &amp; BSI TR-03183-2 v2.1.0 engineering
-                workbench. Zero telemetry, zero cookies, zero cloud SBOM uploads.
+                workbench. Deterministic local execution — zero telemetry, zero cookies, zero cloud
+                SBOM uploads.
               </p>
             </div>
 
             <div>
               <h4>Product</h4>
               <ul>
-                <li><a href="#workbench" onClick={(e) => { e.preventDefault(); navigate('workbench'); }}>Browser Workbench</a></li>
-                <li><a href="#cli" onClick={(e) => { e.preventDefault(); navigate('cli'); }}>CLI &amp; GitHub Action</a></li>
-                <li><a href="#pricing" onClick={(e) => { e.preventDefault(); navigate('pricing'); }}>Pricing</a></li>
-                <li><a href="/claim/">Claim License Key</a></li>
+                <li>
+                  <a
+                    href="#workbench"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('workbench');
+                    }}
+                  >
+                    Browser Workbench
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#cli"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('cli');
+                    }}
+                  >
+                    CLI &amp; GitHub Action
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#pricing"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('pricing');
+                    }}
+                  >
+                    Pricing
+                  </a>
+                </li>
+                <li>
+                  <a href="/claim/">Claim License Key</a>
+                </li>
               </ul>
             </div>
 
@@ -256,8 +342,8 @@ export function App() {
           </div>
 
           <div className="footer-bottom">
-            <span>© 2026 {BRAND.name}. All rights reserved.</span>
-            <span>Enforced by edge CSP: connect-src &apos;none&apos;</span>
+            <span>© 2026 {BRAND.name} · Regulation (EU) 2024/2847 Engineering Workbench</span>
+            <span>EDGE CSP ENFORCED: connect-src &apos;none&apos; · FONT-SRC &apos;self&apos;</span>
           </div>
         </div>
       </footer>

@@ -24,6 +24,7 @@ import {
 } from '@annexseal/core';
 import { DIFF_DEMO_CANDIDATE_JSON, SAMPLE_PRESETS } from '../data/sample-sboms.js';
 import type { WorkerRequest, WorkerResponse } from '../worker/sbom.worker.js';
+import { IconArrowRight, IconCheck, IconCopy, IconUpload } from './Icons.js';
 
 export type WorkbenchTab =
   | 'inspect'
@@ -577,25 +578,18 @@ export function WorkbenchView({
       >
         <div className="file-meta-chips">
           <span className="file-chip" title="Drop any CycloneDX or SPDX JSON onto this bar">
-            <span style={{ color: 'var(--accent)' }}>SBOM</span> {sbomFilename}
+            <span className="file-chip-tag">SBOM</span> {sbomFilename}
           </span>
           {lockfileName ? (
             <span className="file-chip">
-              <span style={{ color: 'var(--emerald-soft)' }}>LOCK</span> {lockfileName}
+              <span className="file-chip-tag ok">LOCK</span> {lockfileName}
               <button
                 type="button"
                 aria-label="Clear lockfile"
+                className="file-chip-clear"
                 onClick={() => {
                   setLockfileText('');
                   setLockfileName('');
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-dim)',
-                  cursor: 'pointer',
-                  padding: '0 2px',
-                  fontWeight: 700,
                 }}
               >
                 ×
@@ -603,25 +597,18 @@ export function WorkbenchView({
             </span>
           ) : (
             <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>
-              Drag &amp; drop SBOM JSON anywhere on this bar
+              Drag &amp; drop SBOM JSON/XML/.spdx anywhere on this bar
             </span>
           )}
           {Object.keys(artifactHashes).length > 0 && (
             <span className="file-chip">
-              <span style={{ color: 'var(--amber)' }}>SHA-512</span>{' '}
+              <span className="file-chip-tag warn">SHA-512</span>{' '}
               {Object.keys(artifactHashes).length} binary(s)
               <button
                 type="button"
                 aria-label="Clear hashed binary artifacts"
+                className="file-chip-clear"
                 onClick={() => setArtifactHashes({})}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-dim)',
-                  cursor: 'pointer',
-                  padding: '0 2px',
-                  fontWeight: 700,
-                }}
               >
                 ×
               </button>
@@ -631,6 +618,7 @@ export function WorkbenchView({
 
         <div className="studio-controls">
           <label className="btn btn-sm btn-primary" title="Upload CycloneDX JSON/XML or SPDX JSON/Tag-Value (.spdx)">
+            <IconUpload size={13} />
             Upload SBOM
             <input
               type="file"
@@ -693,7 +681,7 @@ export function WorkbenchView({
 
       {workerError && <div className="error-banner">{workerError}</div>}
 
-      {/* KPI Strip */}
+      {/* Unified Architectural Telemetry Strip */}
       {report && (
         <div className="kpi-strip">
           <div className="kpi">
@@ -715,12 +703,24 @@ export function WorkbenchView({
             >
               {report.score} / 100
             </div>
+            <div className="kpi-meter">
+              <div
+                className="kpi-meter-fill"
+                style={{
+                  width: `${Math.max(4, report.score)}%`,
+                  background:
+                    report.score >= 90
+                      ? 'var(--ok)'
+                      : report.score >= 60
+                        ? 'var(--warn)'
+                        : 'var(--danger)',
+                }}
+              />
+            </div>
           </div>
           <div className="kpi">
             <div className="kpi-label">Detected Schema</div>
-            <div className="kpi-val" style={{ fontSize: 17, marginTop: 8 }}>
-              {report.sourceFormat}
-            </div>
+            <div className="kpi-val schema">{report.sourceFormat}</div>
           </div>
           <div className="kpi">
             <div className="kpi-label">Errors / Warnings</div>
@@ -730,9 +730,7 @@ export function WorkbenchView({
           </div>
           <div className="kpi">
             <div className="kpi-label">Auto-Fixable</div>
-            <div className="kpi-val" style={{ color: 'var(--accent)' }}>
-              {report.summary.autoFixableCount}
-            </div>
+            <div className="kpi-val seal">{report.summary.autoFixableCount}</div>
           </div>
           <div className="kpi">
             <div className="kpi-label">Offline KEV / CVE Hits</div>
@@ -751,49 +749,49 @@ export function WorkbenchView({
             className={`tab ${activeTab === 'inspect' ? 'active' : ''}`}
             onClick={() => setActiveTab('inspect')}
           >
-            1. Inspector <span className="free-tag">Free</span>
+            1. Inspector <span className="stamp stamp-free">Free</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'heal' ? 'active' : ''}`}
             onClick={() => setActiveTab('heal')}
           >
-            2. Auto-Heal <span className="pro-tag">Pro</span>
+            2. Auto-Heal <span className="stamp stamp-pro">Pro</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'vex' ? 'active' : ''}`}
             onClick={() => setActiveTab('vex')}
           >
-            3. KEV &amp; VEX <span className="pro-tag">Pro</span>
+            3. KEV &amp; VEX <span className="stamp stamp-pro">Pro</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'pack' ? 'active' : ''}`}
             onClick={() => setActiveTab('pack')}
           >
-            4. Annex VII <span className="pro-tag">Pro</span>
+            4. Annex VII <span className="stamp stamp-pro">Pro</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'enisa' ? 'active' : ''}`}
             onClick={() => setActiveTab('enisa')}
           >
-            5. ENISA SRP <span className="pro-tag">Pro</span>
+            5. ENISA SRP <span className="stamp stamp-pro">Pro</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'diff' ? 'active' : ''}`}
             onClick={() => setActiveTab('diff')}
           >
-            6. Diff &amp; Merge <span className="free-tag">New</span>
+            6. Diff &amp; Merge <span className="stamp stamp-new">New</span>
           </button>
           <button
             type="button"
             className={`tab ${activeTab === 'governance' ? 'active' : ''}`}
             onClick={() => setActiveTab('governance')}
           >
-            7. Licenses &amp; CRA <span className="free-tag">New</span>
+            7. Licenses &amp; CRA <span className="stamp stamp-new">New</span>
           </button>
         </div>
 
@@ -801,7 +799,7 @@ export function WorkbenchView({
         {activeTab === 'inspect' && report && (
           <div>
             <div className="toolbar">
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className={`btn btn-sm ${sevFilter === 'all' ? 'btn-primary' : ''}`}
@@ -846,13 +844,14 @@ export function WorkbenchView({
                 {report.summary.autoFixableCount > 0 && (
                   <button
                     type="button"
-                    className="btn btn-sm btn-emerald"
+                    className="btn btn-sm btn-seal"
                     onClick={() => {
                       setActiveTab('heal');
                       void handleRunAutoHeal();
                     }}
                   >
-                    Auto-Heal {report.summary.autoFixableCount} Finding(s) →
+                    Auto-Heal {report.summary.autoFixableCount} Finding(s)
+                    <IconArrowRight size={13} />
                   </button>
                 )}
               </div>
@@ -873,8 +872,8 @@ export function WorkbenchView({
                 <tbody>
                   {filteredFindings.length === 0 ? (
                     <tr>
-                      <td colSpan={6} style={{ color: 'var(--emerald)', fontWeight: 700 }}>
-                        Zero findings in this filter. Document complies with BSI TR-03183-2 v2.1.0!
+                      <td colSpan={6} style={{ color: 'var(--ok)', fontWeight: 700 }}>
+                        Zero findings in this filter. Document complies with BSI TR-03183-2 v2.1.0.
                       </td>
                     </tr>
                   ) : (
@@ -900,9 +899,9 @@ export function WorkbenchView({
                         </td>
                         <td>
                           {f.autoFixable ? (
-                            <span className="free-tag">Auto</span>
+                            <span className="stamp stamp-free">Auto</span>
                           ) : (
-                            <span className="pro-tag">Manual</span>
+                            <span className="stamp stamp-pro">Manual</span>
                           )}
                         </td>
                       </tr>
@@ -951,7 +950,18 @@ export function WorkbenchView({
                 />
               </div>
               <div className="field" style={{ display: 'flex', alignItems: 'flex-end' }}>
-                <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    gap: 8,
+                    alignItems: 'center',
+                    cursor: 'pointer',
+                    textTransform: 'none',
+                    fontFamily: 'var(--sans)',
+                    fontSize: 13,
+                    marginBottom: 8,
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={synthesizeSha512}
@@ -984,7 +994,7 @@ export function WorkbenchView({
               {healResult && (
                 <button
                   type="button"
-                  className="btn btn-emerald"
+                  className="btn btn-seal"
                   onClick={() => {
                     if (!onRequirePro('Download Healed BSI v2.1.0 SBOM')) return;
                     downloadText(
@@ -1001,9 +1011,9 @@ export function WorkbenchView({
             </div>
 
             {Object.keys(artifactHashes).length > 0 && (
-              <div className="card" style={{ background: '#060b16', marginBottom: 16, padding: 14 }}>
+              <div className="sub-panel" style={{ marginBottom: 16 }}>
                 <div className="toolbar" style={{ marginBottom: 8 }}>
-                  <strong style={{ fontSize: 13, color: 'var(--emerald-soft)' }}>
+                  <strong style={{ fontSize: 13, color: 'var(--ok-ink)' }}>
                     Browser-Local SHA-512 Artifact Digests Ready ({Object.keys(artifactHashes).length} file(s), 0 bytes uploaded)
                   </strong>
                   <button type="button" className="btn btn-sm btn-ghost" onClick={() => setArtifactHashes({})}>
@@ -1042,19 +1052,19 @@ export function WorkbenchView({
                       {healResult.afterReport.score}/100 (+
                       {healResult.afterReport.score - healResult.beforeReport.score} pts)
                     </strong>
-                    <div style={{ fontSize: 12, color: '#a7f3d0' }}>
+                    <div className="uplift-sub">
                       Errors reduced {healResult.beforeReport.summary.errors} →{' '}
-                      {healResult.afterReport.summary.errors} • {healResult.actions.length}{' '}
-                      deterministic patches applied • {healResult.lockfileMatchedCount} lockfile
+                      {healResult.afterReport.summary.errors} · {healResult.actions.length}{' '}
+                      deterministic patches applied · {healResult.lockfileMatchedCount} lockfile
                       matches enriched
                     </div>
                   </div>
-                  <span className="free-tag">0 Bytes Uploaded</span>
+                  <span className="stamp stamp-free">0 Bytes Uploaded</span>
                 </div>
 
                 <div className="two-col">
                   <div>
-                    <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>
+                    <h3 className="section-heading" style={{ fontSize: 14 }}>
                       Deterministic Patch Audit Log ({healResult.actions.length})
                     </h3>
                     <div className="table-wrap" style={{ maxHeight: 400, overflowY: 'auto' }}>
@@ -1073,7 +1083,7 @@ export function WorkbenchView({
                               <td><code>{a.componentRef ?? 'Document'}</code></td>
                               <td>
                                 {a.action}{' '}
-                                <span style={{ color: 'var(--emerald-soft)', fontFamily: 'var(--mono)', fontSize: 11 }}>
+                                <span style={{ color: 'var(--ok-ink)', fontFamily: 'var(--mono)', fontSize: 11 }}>
                                   → {a.after}
                                 </span>
                               </td>
@@ -1084,7 +1094,7 @@ export function WorkbenchView({
                     </div>
                   </div>
                   <div>
-                    <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>
+                    <h3 className="section-heading" style={{ fontSize: 14 }}>
                       Output Preview ({healResult.targetFormat})
                     </h3>
                     <div className="code-box">{healResult.healedJson.slice(0, 6000)}</div>
@@ -1139,7 +1149,7 @@ export function WorkbenchView({
                 <tbody>
                   {report.kevMatches.length === 0 ? (
                     <tr>
-                      <td colSpan={6} style={{ color: 'var(--emerald)', fontWeight: 700 }}>
+                      <td colSpan={6} style={{ color: 'var(--ok)', fontWeight: 700 }}>
                         Zero offline CISA KEV / critical CVE hits detected on current inventory.
                       </td>
                     </tr>
@@ -1234,10 +1244,10 @@ export function WorkbenchView({
         {activeTab === 'pack' && (
           <div className="two-col">
             <div>
-              <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>
+              <h3 className="section-heading" style={{ fontSize: 16, marginBottom: 14 }}>
                 Seal Ed25519 10-Year CRA Annex VII Bundle
               </h3>
-              <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <div className="form-grid-2">
                 <div className="field">
                   <label>Manufacturer Legal Name</label>
                   <input value={supplierName} onChange={(e) => setSupplierName(e.target.value)} />
@@ -1268,7 +1278,7 @@ export function WorkbenchView({
                   <input value={cvdPolicyUrl} onChange={(e) => setCvdPolicyUrl(e.target.value)} />
                 </div>
               </div>
-              <div className="field" style={{ marginBottom: 14 }}>
+              <div className="field" style={{ marginBottom: 16 }}>
                 <label>Intended Purpose (Annex VII §1)</label>
                 <input value={intendedPurpose} onChange={(e) => setIntendedPurpose(e.target.value)} />
               </div>
@@ -1284,7 +1294,7 @@ export function WorkbenchView({
                 </button>
                 <button
                   type="button"
-                  className="btn btn-emerald"
+                  className="btn btn-seal"
                   onClick={() => void handlePackAnnexVii(true)}
                   disabled={busy}
                 >
@@ -1293,9 +1303,9 @@ export function WorkbenchView({
               </div>
 
               {packResult && (
-                <div className="card" style={{ background: '#060b16' }}>
-                  <div style={{ fontSize: 13, marginBottom: 8 }}>
-                    <strong>{packResult.fileName}</strong> • {packResult.files.length} files sealed •
+                <div className="sub-panel">
+                  <div style={{ fontSize: 13, marginBottom: 8, color: 'var(--ink)' }}>
+                    <strong>{packResult.fileName}</strong> · {packResult.files.length} files sealed ·
                     Retain until <code>{packResult.retentionUntilIso}</code>
                   </div>
                   <div style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--text-secondary)', marginBottom: 8 }}>
@@ -1303,7 +1313,7 @@ export function WorkbenchView({
                     <br />
                     MANIFEST.sig: {packResult.signatureHex.slice(0, 48)}...
                   </div>
-                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, fontFamily: 'var(--mono)' }}>
+                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--text)' }}>
                     {packResult.files.map((f) => (
                       <li key={f.path}>
                         {f.path} ({f.sizeBytes.toLocaleString()} B) — sha256:{f.sha256.slice(0, 12)}...
@@ -1314,16 +1324,17 @@ export function WorkbenchView({
               )}
             </div>
 
-            <div className="card" style={{ background: '#060b16' }}>
-              <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>
-                Offline Bundle Tamper Verifier <span className="free-tag">Free</span>
+            <div className="sub-panel">
+              <h3 className="section-heading">
+                Offline Bundle Tamper Verifier <span className="stamp stamp-free">Free</span>
               </h3>
-              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 0 }}>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 0, marginBottom: 14 }}>
                 Auditors &amp; Market Surveillance Authorities can drop any AnnexSeal{' '}
                 <code>.zip</code> archive here to cryptographically verify its Ed25519{' '}
                 <code>MANIFEST.sig</code> and every file&apos;s SHA-256 hash offline.
               </p>
               <label className="btn btn-primary btn-sm">
+                <IconUpload size={13} />
                 Verify Annex VII .zip Archive
                 <input
                   type="file"
@@ -1338,21 +1349,15 @@ export function WorkbenchView({
 
               {verifyResult && (
                 <div
-                  style={{
-                    marginTop: 14,
-                    padding: 12,
-                    borderRadius: 8,
-                    border: `1px solid ${verifyResult.valid ? 'var(--emerald)' : 'var(--red)'}`,
-                    background: verifyResult.valid ? 'var(--emerald-bg)' : 'var(--red-bg)',
-                    fontSize: 12,
-                  }}
+                  className={`status-card ${verifyResult.valid ? 'ok' : 'bad'}`}
+                  style={{ marginTop: 14, marginBottom: 0 }}
                 >
-                  <strong>
+                  <strong style={{ color: verifyResult.valid ? 'var(--ok-ink)' : 'var(--danger-ink)' }}>
                     {verifyResult.valid
-                      ? '✓ CRYPTOGRAPHIC SEAL VALID — ZERO TAMPERING DETECTED'
-                      : '✕ VERIFICATION FAILED — TAMPERED OR INVALID ARCHIVE'}
+                      ? 'CRYPTOGRAPHIC SEAL VALID — ZERO TAMPERING DETECTED'
+                      : 'VERIFICATION FAILED — TAMPERED OR INVALID ARCHIVE'}
                   </strong>
-                  <div style={{ marginTop: 6, fontFamily: 'var(--mono)' }}>
+                  <div style={{ marginTop: 6, fontFamily: 'var(--mono)', fontSize: 11.5 }}>
                     Files Verified: {verifyResult.filesChecked}
                     <br />
                     Signed At: {verifyResult.signedAt ?? '—'}
@@ -1375,16 +1380,7 @@ export function WorkbenchView({
         {/* TAB 5: ENISA SRP DOSSIER */}
         {activeTab === 'enisa' && (
           <div>
-            <div
-              style={{
-                padding: '11px 14px',
-                borderRadius: 9,
-                background: 'rgba(56, 189, 248, 0.09)',
-                border: '1px solid rgba(56, 189, 248, 0.28)',
-                fontSize: 13,
-                marginBottom: 16,
-              }}
-            >
+            <div className="notice-banner">
               <strong>Live Sep 11, 2026 Reality:</strong> ENISA SRP (
               <code>{ENISA_SRP_PORTAL_URL}</code>) supports{' '}
               <strong>manual EU Login web forms only (no submission API)</strong>. Generate a
@@ -1437,7 +1433,7 @@ export function WorkbenchView({
                 <>
                   <button
                     type="button"
-                    className="btn btn-emerald"
+                    className="btn btn-seal"
                     onClick={() => {
                       if (!onRequirePro('ENISA SRP Markdown Dossier Export')) return;
                       downloadText(
@@ -1470,13 +1466,9 @@ export function WorkbenchView({
                   <span className="sev error">{enisaDossier.deadlineIso}</span>
                 </div>
                 {enisaDossier.sections.map((sec) => (
-                  <div
-                    key={sec.sectionNumber}
-                    className="card"
-                    style={{ marginBottom: 12, background: '#060b16' }}
-                  >
-                    <h4 style={{ margin: '0 0 10px', fontSize: 14, color: 'var(--accent)' }}>
-                      Section {sec.sectionNumber}: {sec.sectionTitle}
+                  <div key={sec.sectionNumber} className="sub-panel" style={{ marginBottom: 12 }}>
+                    <h4 style={{ margin: '0 0 10px', fontSize: 13.5, fontFamily: 'var(--mono)', color: 'var(--seal)' }}>
+                      SECTION {sec.sectionNumber}: {sec.sectionTitle}
                     </h4>
                     <div className="table-wrap">
                       <table>
@@ -1491,7 +1483,7 @@ export function WorkbenchView({
                               <td style={{ fontFamily: 'var(--mono)', fontSize: 12, whiteSpace: 'pre-wrap' }}>
                                 {f.value}
                               </td>
-                              <td style={{ width: 88 }}>
+                              <td style={{ width: 96 }}>
                                 <button
                                   type="button"
                                   className="btn btn-sm"
@@ -1501,6 +1493,7 @@ export function WorkbenchView({
                                     setTimeout(() => setCopiedCode(null), 1500);
                                   }}
                                 >
+                                  {copiedCode === f.fieldCode ? <IconCheck size={12} /> : <IconCopy size={12} />}
                                   {copiedCode === f.fieldCode ? 'Copied' : 'Copy'}
                                 </button>
                               </td>
@@ -1520,26 +1513,27 @@ export function WorkbenchView({
         {activeTab === 'diff' && (
           <div>
             <div className="toolbar">
-              <div className="nav-pills">
+              <div className="seg-group">
                 <button
                   type="button"
-                  className={`nav-pill ${diffSubTab === 'diff' ? 'active' : ''}`}
+                  className={`seg-btn ${diffSubTab === 'diff' ? 'active' : ''}`}
                   onClick={() => setDiffSubTab('diff')}
                 >
-                  Release Diff &amp; Drift <span className="free-tag" style={{ marginLeft: 4 }}>Free</span>
+                  Release Diff &amp; Drift <span className="stamp stamp-free">Free</span>
                 </button>
                 <button
                   type="button"
-                  className={`nav-pill ${diffSubTab === 'merge' ? 'active' : ''}`}
+                  className={`seg-btn ${diffSubTab === 'merge' ? 'active' : ''}`}
                   onClick={() => setDiffSubTab('merge')}
                 >
-                  Multi-SBOM Merger <span className="pro-tag" style={{ marginLeft: 4 }}>Pro</span>
+                  Multi-SBOM Merger <span className="stamp stamp-pro">Pro</span>
                 </button>
               </div>
 
               {diffSubTab === 'diff' && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <label className="btn btn-sm btn-primary">
+                    <IconUpload size={13} />
                     Upload Candidate SBOM (v2)
                     <input
                       type="file"
@@ -1572,7 +1566,7 @@ export function WorkbenchView({
                   {diffResult && (
                     <button
                       type="button"
-                      className="btn btn-sm btn-emerald"
+                      className="btn btn-sm btn-seal"
                       onClick={() =>
                         downloadText(diffResult.markdown, 'annexseal-release-diff.md', 'text/markdown')
                       }
@@ -1601,7 +1595,7 @@ export function WorkbenchView({
                   </div>
                   <div className="kpi">
                     <div className="kpi-label">Added / Removed</div>
-                    <div className="kpi-val" style={{ color: 'var(--accent)' }}>
+                    <div className="kpi-val seal">
                       +{diffResult.added.length} / -{diffResult.removed.length}
                     </div>
                   </div>
@@ -1631,13 +1625,13 @@ export function WorkbenchView({
                         (e) =>
                           `${e.name} (${e.beforeLicenses.join(', ')} → ${e.afterLicenses.join(', ')})`,
                       )
-                      .join(' • ')}
+                      .join(' · ')}
                   </div>
                 )}
 
                 <div className="two-col">
                   <div>
-                    <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>
+                    <h3 className="section-heading" style={{ fontSize: 14 }}>
                       Component &amp; Vulnerability Changes
                     </h3>
                     <div className="table-wrap" style={{ maxHeight: 380, overflowY: 'auto' }}>
@@ -1656,7 +1650,7 @@ export function WorkbenchView({
                               <td><code>{c.name}</code></td>
                               <td>
                                 <code>{c.beforeLicenses.join(', ')}</code> →{' '}
-                                <strong style={{ color: 'var(--red)' }}>
+                                <strong style={{ color: 'var(--danger)' }}>
                                   {c.afterLicenses.join(', ')} ({c.afterRisk})
                                 </strong>
                               </td>
@@ -1671,7 +1665,7 @@ export function WorkbenchView({
                           ))}
                           {diffResult.resolvedKevs.map((k) => (
                             <tr key={`rkev-${k.entry.cveId}-${k.componentRef}`}>
-                              <td><span className="free-tag">RESOLVED</span></td>
+                              <td><span className="stamp stamp-free">RESOLVED</span></td>
                               <td><code>{k.componentName}@{k.componentVersion}</code></td>
                               <td>Fixed <code>{k.entry.cveId}</code></td>
                             </tr>
@@ -1691,7 +1685,7 @@ export function WorkbenchView({
                           ))}
                           {diffResult.added.map((a) => (
                             <tr key={`add-${a.bomRef}`}>
-                              <td><span className="free-tag">ADDED</span></td>
+                              <td><span className="stamp stamp-free">ADDED</span></td>
                               <td><code>{a.name}@{a.version}</code></td>
                               <td>{a.licenses.join(', ') || 'NOASSERTION'}</td>
                             </tr>
@@ -1709,7 +1703,7 @@ export function WorkbenchView({
                   </div>
 
                   <div>
-                    <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>
+                    <h3 className="section-heading" style={{ fontSize: 14 }}>
                       PR / Release Changelog Markdown
                     </h3>
                     <div className="code-box">{diffResult.markdown}</div>
@@ -1751,6 +1745,7 @@ export function WorkbenchView({
 
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14, alignItems: 'center' }}>
                   <label className="btn">
+                    <IconUpload size={13} />
                     Select 2+ SBOM Files (JSON / XML / .spdx)
                     <input
                       type="file"
@@ -1772,7 +1767,7 @@ export function WorkbenchView({
                     <>
                       <button
                         type="button"
-                        className="btn btn-emerald"
+                        className="btn btn-seal"
                         onClick={() => {
                           if (!onRequirePro('Download Merged Commercial Product SBOM')) return;
                           downloadText(
@@ -1796,7 +1791,8 @@ export function WorkbenchView({
                           setActiveTab('heal');
                         }}
                       >
-                        Open Merged in Auto-Heal →
+                        Open Merged in Auto-Heal
+                        <IconArrowRight size={13} />
                       </button>
                     </>
                   )}
@@ -1805,7 +1801,7 @@ export function WorkbenchView({
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
                   {mergeInputs.map((inp, idx) => (
                     <span key={`${inp.name}-${idx}`} className="file-chip">
-                      <span style={{ color: 'var(--accent)' }}>#{idx + 1}</span> {inp.name}
+                      <span className="file-chip-tag">#{idx + 1}</span> {inp.name}
                     </span>
                   ))}
                 </div>
@@ -1818,12 +1814,12 @@ export function WorkbenchView({
                           Merged {mergeResult.inputCount} SBOMs → {mergeResult.deduplicatedComponents}{' '}
                           Unique Components ({mergeResult.duplicatesMerged} duplicates consolidated)
                         </strong>
-                        <div style={{ fontSize: 12, color: '#a7f3d0' }}>
-                          Input inventory: {mergeResult.totalInputComponents} total components •
-                          Rewritten non-colliding dependency graph • Format: {mergeResult.targetFormat}
+                        <div className="uplift-sub">
+                          Input inventory: {mergeResult.totalInputComponents} total components ·
+                          Rewritten non-colliding dependency graph · Format: {mergeResult.targetFormat}
                         </div>
                       </div>
-                      <span className="free-tag">0 Bytes Uploaded</span>
+                      <span className="stamp stamp-free">0 Bytes Uploaded</span>
                     </div>
                     <div className="code-box">{mergeResult.mergedJson.slice(0, 6000)}</div>
                   </div>
@@ -1839,8 +1835,8 @@ export function WorkbenchView({
             {/* Left: Copyleft & Restricted License Policy Gate */}
             <div>
               <div className="toolbar" style={{ marginBottom: 10 }}>
-                <h3 style={{ margin: 0, fontSize: 15 }}>
-                  Copyleft &amp; Restricted License Gate <span className="free-tag">Free</span>
+                <h3 className="section-heading" style={{ margin: 0 }}>
+                  Copyleft &amp; Restricted License Gate <span className="stamp stamp-free">Free</span>
                 </h3>
                 {licenseReport && (
                   <button
@@ -1904,26 +1900,17 @@ export function WorkbenchView({
 
               {licenseReport && (
                 <>
-                  <div
-                    style={{
-                      padding: '10px 14px',
-                      borderRadius: 9,
-                      marginBottom: 12,
-                      fontSize: 12.5,
-                      border: `1px solid ${licenseReport.passed ? 'rgba(16,185,129,0.45)' : 'rgba(239,68,68,0.45)'}`,
-                      background: licenseReport.passed ? 'var(--emerald-bg)' : 'var(--red-bg)',
-                    }}
-                  >
-                    <strong>
+                  <div className={`status-card ${licenseReport.passed ? 'ok' : 'bad'}`}>
+                    <strong style={{ color: licenseReport.passed ? 'var(--ok-ink)' : 'var(--danger-ink)' }}>
                       {licenseReport.passed
-                        ? '✓ LICENSE POLICY PASS — 0 blocked components'
-                        : `✕ LICENSE POLICY FAIL — ${licenseReport.blockedCount} blocked component(s)`}
+                        ? 'LICENSE POLICY PASS — 0 blocked components'
+                        : `LICENSE POLICY FAIL — ${licenseReport.blockedCount} blocked component(s)`}
                     </strong>
                     <div style={{ marginTop: 4, fontFamily: 'var(--mono)', fontSize: 11.5 }}>
-                      Permissive: {licenseReport.summary.permissive} • Weak:{' '}
-                      {licenseReport.summary['weak-copyleft']} • Strong:{' '}
-                      {licenseReport.summary['strong-copyleft']} • Source-Avail:{' '}
-                      {licenseReport.summary['source-available']} • Unknown:{' '}
+                      Permissive: {licenseReport.summary.permissive} · Weak:{' '}
+                      {licenseReport.summary['weak-copyleft']} · Strong:{' '}
+                      {licenseReport.summary['strong-copyleft']} · Source-Avail:{' '}
+                      {licenseReport.summary['source-available']} · Unknown:{' '}
                       {licenseReport.summary.unknown}
                     </div>
                   </div>
@@ -1968,7 +1955,7 @@ export function WorkbenchView({
                               {entry.blocked ? (
                                 <span className="sev error">BLOCKED</span>
                               ) : (
-                                <span className="free-tag">PASS</span>
+                                <span className="stamp stamp-free">PASS</span>
                               )}
                             </td>
                           </tr>
@@ -1981,11 +1968,11 @@ export function WorkbenchView({
             </div>
 
             {/* Right: Interactive EU CRA Annex III / IV Product Risk Classifier */}
-            <div className="card" style={{ background: '#060b16' }}>
-              <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>
-                EU CRA Annex III &amp; IV Risk Classifier <span className="free-tag">Free</span>
+            <div className="sub-panel">
+              <h3 className="section-heading">
+                EU CRA Annex III &amp; IV Risk Classifier <span className="stamp stamp-free">Free</span>
               </h3>
-              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 0 }}>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 0, marginBottom: 14 }}>
                 Determine whether your product qualifies for <strong>Module A self-assessment</strong>{' '}
                 or requires a <strong>Notified Body (Module B+C / H / EUCC)</strong> under Regulation
                 (EU) 2024/2847 Art. 32.
@@ -2009,23 +1996,16 @@ export function WorkbenchView({
               </div>
 
               <div
-                style={{
-                  padding: 14,
-                  borderRadius: 10,
-                  border: `1px solid ${
-                    craClassification.selected.notifiedBodyRequired === 'yes'
-                      ? 'rgba(239,68,68,0.45)'
-                      : craClassification.selected.notifiedBodyRequired === 'conditional'
-                        ? 'rgba(245,158,11,0.45)'
-                        : 'rgba(16,185,129,0.45)'
-                  }`,
-                  background: 'rgba(15, 23, 42, 0.65)',
-                  marginBottom: 14,
-                  fontSize: 12.5,
-                }}
+                className={`status-card ${
+                  craClassification.selected.notifiedBodyRequired === 'yes'
+                    ? 'bad'
+                    : craClassification.selected.notifiedBodyRequired === 'conditional'
+                      ? 'warn'
+                      : 'ok'
+                }`}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                  <strong style={{ color: '#fff' }}>
+                  <strong style={{ color: 'var(--ink)' }}>
                     {craClassification.selected.annex.toUpperCase()}
                   </strong>
                   <span
@@ -2049,18 +2029,18 @@ export function WorkbenchView({
                 <div style={{ marginBottom: 6, color: 'var(--text-secondary)' }}>
                   <strong>Examples:</strong> {craClassification.selected.examples}
                 </div>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 11.5, color: '#7dd3fc', marginTop: 8 }}>
-                  • Art. 14 ENISA SRP: {craClassification.mandatoryDeadlines.enisaArt14Reporting}
-                  <br />• Full CE Mark &amp; Annex VII:{' '}
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 11.5, color: 'var(--seal)', marginTop: 8 }}>
+                  · Art. 14 ENISA SRP: {craClassification.mandatoryDeadlines.enisaArt14Reporting}
+                  <br />· Full CE Mark &amp; Annex VII:{' '}
                   {craClassification.mandatoryDeadlines.fullCeMarkAndAnnexVii}
                 </div>
               </div>
 
               <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#fff' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ink)' }}>
                   Required Statutory Artifacts ({craClassification.requiredArtifacts.length})
                 </div>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
                   {craClassification.requiredArtifacts.map((art, i) => (
                     <li key={i}>{art}</li>
                   ))}
@@ -2069,7 +2049,7 @@ export function WorkbenchView({
 
               <button
                 type="button"
-                className="btn btn-emerald"
+                className="btn btn-seal"
                 style={{ width: '100%' }}
                 onClick={() => {
                   setProductCategory(craClassification.productCategory);
@@ -2079,10 +2059,11 @@ export function WorkbenchView({
                   setActiveTab('pack');
                 }}
               >
-                Apply &ldquo;{craClassification.productCategory}&rdquo; to Annex VII Seal →
+                Apply &ldquo;{craClassification.productCategory}&rdquo; to Annex VII Seal
+                <IconArrowRight size={14} />
               </button>
               {craAppliedNotice && (
-                <div style={{ marginTop: 8, fontSize: 12, color: 'var(--emerald-soft)' }}>
+                <div style={{ marginTop: 8, fontSize: 12, color: 'var(--ok-ink)' }}>
                   {craAppliedNotice}
                 </div>
               )}

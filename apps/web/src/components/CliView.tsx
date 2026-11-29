@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BRAND } from '../brand.js';
+import { IconArrowRight, IconArrowUpRight, IconCheck, IconCopy } from './Icons.js';
 
 type SnippetTab = 'npx' | 'action' | 'airgap';
 
@@ -91,158 +92,194 @@ export function CliView({ onOpenPricing }: { onOpenPricing: () => void }) {
   return (
     <section className="band" style={{ borderBottom: 'none' }}>
       <div className="container">
-        <div className="band-header">
-          <div className="eyebrow" style={{ marginBottom: 12 }}>
-            MIT Free Core • Commercial Pro • Node.js 20+ • GitHub Actions Marketplace
+        <div className="arch-frame band-pad">
+          <div className="band-header">
+            <div className="band-kicker">
+              MIT Free Core · Commercial Pro · Node.js 20+ · GitHub Actions Marketplace
+            </div>
+            <h2 className="band-title">CLI &amp; CI/CD Automation (Zero Cloud Dependencies)</h2>
+            <p className="band-sub">
+              Run the exact same deterministic TypeScript engine in local terminals, air-gapped
+              Docker containers, or GitHub Actions with exit-code gating and SARIF 2.1.0 Code
+              Scanning output.
+            </p>
           </div>
-          <h2 className="band-title">CLI &amp; CI/CD Automation (Zero Cloud Dependencies)</h2>
-          <p className="band-sub">
-            Run the exact same deterministic TypeScript engine in local terminals, air-gapped Docker
-            containers, or GitHub Actions with exit-code gating and SARIF 2.1.0 Code Scanning output.
-          </p>
-        </div>
 
-        <div className="card" style={{ marginBottom: 24 }}>
-          <div className="toolbar">
-            <div className="nav-pills">
-              <button
-                type="button"
-                className={`nav-pill ${tab === 'npx' ? 'active' : ''}`}
-                onClick={() => setTab('npx')}
-              >
-                npm / npx CLI
-              </button>
-              <button
-                type="button"
-                className={`nav-pill ${tab === 'action' ? 'active' : ''}`}
-                onClick={() => setTab('action')}
-              >
-                GitHub Action
-              </button>
-              <button
-                type="button"
-                className={`nav-pill ${tab === 'airgap' ? 'active' : ''}`}
-                onClick={() => setTab('airgap')}
-              >
-                Air-Gapped / Custom Keys
-              </button>
+          <div className="card" style={{ marginBottom: 24 }}>
+            <div className="toolbar">
+              <div className="seg-group">
+                <button
+                  type="button"
+                  className={`seg-btn ${tab === 'npx' ? 'active' : ''}`}
+                  onClick={() => setTab('npx')}
+                >
+                  npm / npx CLI
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${tab === 'action' ? 'active' : ''}`}
+                  onClick={() => setTab('action')}
+                >
+                  GitHub Action
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${tab === 'airgap' ? 'active' : ''}`}
+                  onClick={() => setTab('airgap')}
+                >
+                  Air-Gapped / Custom Keys
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(active.code);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  }}
+                >
+                  {copied ? <IconCheck size={13} /> : <IconCopy size={13} />}
+                  {copied ? 'Copied Snippet' : 'Copy Snippet'}
+                </button>
+                <a
+                  href={`https://www.npmjs.com/package/${BRAND.npmPackage}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-sm"
+                >
+                  npm
+                  <IconArrowUpRight size={13} />
+                </a>
+                <a
+                  href={`${BRAND.githubRepo}/releases`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-sm"
+                >
+                  GitHub Action
+                  <IconArrowUpRight size={13} />
+                </a>
+              </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(active.code);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
-                }}
-              >
-                {copied ? '✓ Copied Snippet' : 'Copy Snippet'}
-              </button>
-              <a
-                href={`https://www.npmjs.com/package/${BRAND.npmPackage}`}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-sm"
-              >
-                View on npm ↗
-              </a>
-              <a
-                href={`${BRAND.githubRepo}/releases`}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-sm"
-              >
-                GitHub Action ↗
-              </a>
+            <div style={{ marginBottom: 12 }}>
+              <strong style={{ color: 'var(--ink)', fontSize: 15 }}>{active.title}</strong>
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{active.subtitle}</div>
+            </div>
+
+            <div className="code-box" style={{ maxHeight: 'none' }}>
+              {active.code}
             </div>
           </div>
 
-          <div style={{ marginBottom: 12 }}>
-            <strong style={{ color: '#fff', fontSize: 15 }}>{active.title}</strong>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{active.subtitle}</div>
-          </div>
-
-          <div className="code-box" style={{ maxHeight: 'none' }}>
-            {active.code}
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="toolbar" style={{ marginBottom: 12 }}>
-            <h3 style={{ margin: 0, fontSize: 16 }}>CLI Command &amp; Exit-Code Reference</h3>
-            <button type="button" className="btn btn-sm btn-emerald" onClick={onOpenPricing}>
-              Get Pro Offline CI Key →
-            </button>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Command</th>
-                  <th>Tier</th>
-                  <th>Description</th>
-                  <th>Exit Codes</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>annexseal validate &lt;sbom&gt;</code></td>
-                  <td><span className="free-tag">Free</span></td>
-                  <td>Validate BSI v2.1.0, EU CRA, US FDA 510(k), CISA 2025, or NTIA (JSON, XML, <code>.spdx</code>)</td>
-                  <td><code>0</code> pass • <code>1</code> error with <code>--fail-on-error</code></td>
-                </tr>
-                <tr>
-                  <td><code>annexseal diff &lt;a&gt; &lt;b&gt;</code></td>
-                  <td><span className="free-tag">Free</span></td>
-                  <td>Release diff: added/removed components, copyleft escalations, new/resolved KEVs, Markdown</td>
-                  <td><code>0</code> clean • <code>1</code> drift on <code>--fail-on-*</code></td>
-                </tr>
-                <tr>
-                  <td><code>annexseal licenses &lt;sbom&gt;</code></td>
-                  <td><span className="free-tag">Free</span></td>
-                  <td>Offline copyleft &amp; restricted license CI gate (GPL/AGPL/LGPL/SSPL/unknown allow/deny)</td>
-                  <td><code>0</code> pass • <code>1</code> policy violation</td>
-                </tr>
-                <tr>
-                  <td><code>annexseal classify</code></td>
-                  <td><span className="free-tag">Free</span></td>
-                  <td>EU CRA Annex III (Class I/II) &amp; Annex IV statutory product risk &amp; Notified Body classifier</td>
-                  <td><code>0</code> classified</td>
-                </tr>
-                <tr>
-                  <td><code>annexseal verify &lt;bundle.zip&gt;</code></td>
-                  <td><span className="free-tag">Free</span></td>
-                  <td>Verify Ed25519 <code>MANIFEST.sig</code> + SHA-256 of every archived Annex VII file</td>
-                  <td><code>0</code> valid • <code>1</code> tampered/invalid</td>
-                </tr>
-                <tr>
-                  <td><code>annexseal merge &lt;a&gt; &lt;b&gt;... -o &lt;out&gt;</code></td>
-                  <td><span className="pro-tag">Pro</span></td>
-                  <td>Merge 2..N heterogeneous SBOMs with PURL dedupe, hash union &amp; dependency rewrite</td>
-                  <td><code>0</code> merged • <code>2</code> license required</td>
-                </tr>
-                <tr>
-                  <td><code>annexseal heal &lt;sbom&gt; -o &lt;out&gt;</code></td>
-                  <td><span className="pro-tag">Pro</span></td>
-                  <td>Upgrade to CDX 1.6 / SPDX 3.0.1, decode SHA-512 across 11 lockfiles + local artifacts</td>
-                  <td><code>0</code> healed • <code>2</code> license required</td>
-                </tr>
-                <tr>
-                  <td><code>annexseal pack &lt;sbom&gt; -o &lt;zip&gt;</code></td>
-                  <td><span className="pro-tag">Pro</span></td>
-                  <td>Build Ed25519-signed 10-year CRA Annex VII archive (10 files + DoC + Auditor HTML)</td>
-                  <td><code>0</code> sealed • <code>2</code> license required</td>
-                </tr>
-                <tr>
-                  <td><code>annexseal enisa-dossier</code></td>
-                  <td><span className="pro-tag">Pro</span></td>
-                  <td>Generate copy-ready ENISA SRP 24h / 72h / 14d manual web-portal submission dossier</td>
-                  <td><code>0</code> emitted • <code>2</code> license required</td>
-                </tr>
-              </tbody>
-            </table>
+          <div className="card">
+            <div className="toolbar" style={{ marginBottom: 12 }}>
+              <h3 className="section-heading" style={{ margin: 0 }}>
+                CLI Command &amp; Exit-Code Reference
+              </h3>
+              <button type="button" className="btn btn-sm btn-seal" onClick={onOpenPricing}>
+                Get Pro Offline CI Key
+                <IconArrowRight size={13} />
+              </button>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Command</th>
+                    <th>Tier</th>
+                    <th>Description</th>
+                    <th>Exit Codes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>annexseal validate &lt;sbom&gt;</code></td>
+                    <td><span className="stamp stamp-free">Free</span></td>
+                    <td>
+                      Validate BSI v2.1.0, EU CRA, US FDA 510(k), CISA 2025, or NTIA (JSON, XML,{' '}
+                      <code>.spdx</code>)
+                    </td>
+                    <td><code>0</code> pass · <code>1</code> error with <code>--fail-on-error</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>annexseal diff &lt;a&gt; &lt;b&gt;</code></td>
+                    <td><span className="stamp stamp-free">Free</span></td>
+                    <td>
+                      Release diff: added/removed components, copyleft escalations, new/resolved
+                      KEVs, Markdown
+                    </td>
+                    <td><code>0</code> clean · <code>1</code> drift on <code>--fail-on-*</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>annexseal licenses &lt;sbom&gt;</code></td>
+                    <td><span className="stamp stamp-free">Free</span></td>
+                    <td>
+                      Offline copyleft &amp; restricted license CI gate (GPL/AGPL/LGPL/SSPL/unknown
+                      allow/deny)
+                    </td>
+                    <td><code>0</code> pass · <code>1</code> policy violation</td>
+                  </tr>
+                  <tr>
+                    <td><code>annexseal classify</code></td>
+                    <td><span className="stamp stamp-free">Free</span></td>
+                    <td>
+                      EU CRA Annex III (Class I/II) &amp; Annex IV statutory product risk &amp;
+                      Notified Body classifier
+                    </td>
+                    <td><code>0</code> classified</td>
+                  </tr>
+                  <tr>
+                    <td><code>annexseal verify &lt;bundle.zip&gt;</code></td>
+                    <td><span className="stamp stamp-free">Free</span></td>
+                    <td>
+                      Verify Ed25519 <code>MANIFEST.sig</code> + SHA-256 of every archived Annex VII
+                      file
+                    </td>
+                    <td><code>0</code> valid · <code>1</code> tampered/invalid</td>
+                  </tr>
+                  <tr>
+                    <td><code>annexseal merge &lt;a&gt; &lt;b&gt;... -o &lt;out&gt;</code></td>
+                    <td><span className="stamp stamp-pro">Pro</span></td>
+                    <td>
+                      Merge 2..N heterogeneous SBOMs with PURL dedupe, hash union &amp; dependency
+                      rewrite
+                    </td>
+                    <td><code>0</code> merged · <code>2</code> license required</td>
+                  </tr>
+                  <tr>
+                    <td><code>annexseal heal &lt;sbom&gt; -o &lt;out&gt;</code></td>
+                    <td><span className="stamp stamp-pro">Pro</span></td>
+                    <td>
+                      Upgrade to CDX 1.6 / SPDX 3.0.1, decode SHA-512 across 11 lockfiles + local
+                      artifacts
+                    </td>
+                    <td><code>0</code> healed · <code>2</code> license required</td>
+                  </tr>
+                  <tr>
+                    <td><code>annexseal pack &lt;sbom&gt; -o &lt;zip&gt;</code></td>
+                    <td><span className="stamp stamp-pro">Pro</span></td>
+                    <td>
+                      Build Ed25519-signed 10-year CRA Annex VII archive (10 files + DoC + Auditor
+                      HTML)
+                    </td>
+                    <td><code>0</code> sealed · <code>2</code> license required</td>
+                  </tr>
+                  <tr>
+                    <td><code>annexseal enisa-dossier</code></td>
+                    <td><span className="stamp stamp-pro">Pro</span></td>
+                    <td>
+                      Generate copy-ready ENISA SRP 24h / 72h / 14d manual web-portal submission
+                      dossier
+                    </td>
+                    <td><code>0</code> emitted · <code>2</code> license required</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>

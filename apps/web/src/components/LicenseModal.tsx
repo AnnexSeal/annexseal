@@ -1,5 +1,6 @@
 import type { LicenseVerificationResult } from '@annexseal/core';
 import { BRAND } from '../brand.js';
+import { IconArrowRight, IconCross, IconKey } from './Icons.js';
 
 interface LicenseModalProps {
   open: boolean;
@@ -29,15 +30,28 @@ export function LicenseModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ margin: '0 0 6px', color: '#fff', fontSize: 18 }}>
-          {promptFeature ? `Unlock ${promptFeature}` : 'Offline Ed25519 License Key'}
-        </h3>
-        <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 0 }}>
+        <div className="modal-header">
+          <h3 className="modal-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <IconKey size={16} />
+            {promptFeature ? `Unlock ${promptFeature}` : 'Offline Ed25519 License Key'}
+          </h3>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            aria-label="Close modal"
+            onClick={onClose}
+            style={{ padding: '4px 6px' }}
+          >
+            <IconCross size={14} />
+          </button>
+        </div>
+
+        <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 0, marginBottom: 16 }}>
           AnnexSeal verifies your <code>ANX1.&lt;payload&gt;.&lt;sig&gt;</code> key locally via
           embedded Ed25519 cryptography — zero license server calls, works 100% air-gapped.
         </p>
 
-        <div className="field" style={{ marginBottom: 12 }}>
+        <div className="field" style={{ marginBottom: 14 }}>
           <label>Paste Offline License Key</label>
           <textarea
             placeholder="ANX1.eyJ2IjoxLCJ0aWVyIjoidGVhbS1wcm8i..."
@@ -47,17 +61,17 @@ export function LicenseModal({
         </div>
 
         {licenseKeyInput.trim() && !licenseStatus.valid && (
-          <div className="error-banner" style={{ marginBottom: 12 }}>
+          <div className="error-banner" style={{ marginBottom: 14 }}>
             {licenseStatus.reason}
           </div>
         )}
 
         {licenseStatus.valid && licenseStatus.payload && (
-          <div className="uplift-banner" style={{ marginBottom: 14 }}>
+          <div className="uplift-banner" style={{ marginBottom: 16 }}>
             <div>
               <strong>Active Tier: {licenseStatus.tier}</strong>
-              <div style={{ fontSize: 12, color: '#a7f3d0' }}>
-                Licensed to {licenseStatus.payload.org ?? licenseStatus.payload.sub} • Expires{' '}
+              <div className="uplift-sub">
+                Licensed to {licenseStatus.payload.org ?? licenseStatus.payload.sub} · Expires{' '}
                 {new Date(licenseStatus.payload.exp * 1000).toISOString().slice(0, 10)}
               </div>
             </div>
@@ -80,13 +94,11 @@ export function LicenseModal({
               href={BRAND.checkout.teamAnnual}
               target="_blank"
               rel="noreferrer"
-              className="btn btn-emerald"
+              className="btn btn-seal"
             >
               Get Pro Key ({BRAND.pricing.teamAnnual})
+              <IconArrowRight size={14} />
             </a>
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
-              Close
-            </button>
           </div>
         </div>
       </div>

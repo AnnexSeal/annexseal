@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="paper">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,6 +9,11 @@
       name="description"
       content="100% browser-local and air-gapped CLI workbench for EU Cyber Resilience Act (CRA) compliance: validate &amp; auto-heal CycloneDX 1.6 / SPDX 3.0.1 SBOMs to BSI TR-03183-2 v2.1.0, triage offline CISA KEV VEX, build ENISA SRP 24h/72h/14d dossiers, and seal Ed25519 10-year Annex VII bundles. Zero uploads."
     />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="canonical" href="https://annexseal.pages.dev/" />
     <meta property="og:title" content="AnnexSeal — Zero-Egress EU CRA SBOM Auto-Healer &amp; Annex VII Packager" />
     <meta
@@ -17,6 +22,17 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://annexseal.pages.dev/" />
+    <meta name="theme-color" content="#F4F3EE" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('annexseal_theme_v1');
+          if (saved === 'carbon' || saved === 'paper') {
+            document.documentElement.setAttribute('data-theme', saved);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

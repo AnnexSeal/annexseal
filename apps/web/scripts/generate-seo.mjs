@@ -10,7 +10,7 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = resolve(__dirname, '../dist');
 const SITE = 'https://annexseal.pages.dev';
-const TODAY = '2026-11-28';
+const TODAY = '2026-11-29';
 
 function esc(str) {
   return String(str)
@@ -29,54 +29,81 @@ function writePage(relPath, html) {
 function renderShell({ title, description, canonicalPath, bodyHtml, jsonLd, hideCta = false }) {
   const canonicalUrl = `${SITE}${canonicalPath}`;
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(title)} | AnnexSeal</title>
   <meta name="description" content="${esc(description)}" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="canonical" href="${esc(canonicalUrl)}" />
   <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:url" content="${esc(canonicalUrl)}" />
   <meta property="og:type" content="article" />
+  <script>(function(){try{var s=localStorage.getItem('annexseal_theme_v1');if(s==='carbon'||s==='paper'){document.documentElement.setAttribute('data-theme',s);}}catch(e){}})();</script>
   ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ''}
   <style>
-    :root { --bg:#080d19; --surface:#0f172a; --surface2:#152038; --border:#22304d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --emerald:#10b981; --red:#f87171; --amber:#f59e0b; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; line-height:1.6; }
-    a { color:var(--accent); text-decoration:none; }
-    a:hover { text-decoration:underline; }
-    .wrap { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
-    header { border-bottom:1px solid var(--border); padding:14px 20px; background:rgba(8,13,25,0.95); }
-    .nav { max-width:960px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; font-size:14px; }
-    .brand { font-weight:800; color:#fff; font-size:17px; }
-    .cta-box { background:linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.12)); border:1px solid #2b4c7e; border-radius:12px; padding:18px 20px; margin:24px 0; }
-    .btn { display:inline-block; background:#0ea5e9; color:#fff; font-weight:700; padding:9px 16px; border-radius:8px; margin-top:8px; text-decoration:none; }
-    .btn:hover { background:#0284c7; text-decoration:none; }
-    .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:18px; margin:16px 0; }
-    code, pre { font-family:ui-monospace,Cascadia Code,Consolas,monospace; }
-    pre { background:#040812; border:1px solid var(--border); border-radius:8px; padding:14px; overflow-x:auto; font-size:13px; color:#cbd5e1; }
-    .pill { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; font-family:ui-monospace,monospace; margin-right:6px; }
-    .pill.error { background:rgba(239,68,68,0.18); color:var(--red); }
-    .pill.warning { background:rgba(245,158,11,0.18); color:var(--amber); }
-    .pill.auto { background:rgba(16,185,129,0.18); color:var(--emerald); }
-    table { width:100%; border-collapse:collapse; font-size:13px; }
-    th, td { border:1px solid var(--border); padding:9px 10px; text-align:left; }
-    th { background:var(--surface2); }
-    h1 { font-size:clamp(24px,3.2vw,34px); line-height:1.18; color:#fff; margin:12px 0; }
-    h2 { font-size:20px; color:#fff; margin-top:28px; border-bottom:1px solid var(--border); padding-bottom:6px; }
+    @font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url('/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');}
+    @font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url('/fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2');}
+    @font-face{font-family:'IBM Plex Sans';font-weight:700;font-display:swap;src:url('/fonts/ibm-plex-sans-latin-700-normal.woff2') format('woff2');}
+    @font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');}
+    @font-face{font-family:'IBM Plex Mono';font-weight:600;font-display:swap;src:url('/fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2');}
+    :root,[data-theme='paper']{--bg:#f3f2ec;--surface:#fcfbf8;--surface2:#eae8e0;--input:#ffffff;--border:rgba(19,20,23,0.12);--border-strong:rgba(19,20,23,0.22);--ink:#131417;--text:#1c1e22;--muted:#525660;--seal:#b94422;--seal-hover:#9c3618;--seal-soft:rgba(185,68,34,0.085);--seal-border:rgba(185,68,34,0.28);--ok:#157347;--ok-soft:rgba(21,115,71,0.09);--red:#be2a30;--red-soft:rgba(190,42,48,0.09);--amber:#9b5a10;--amber-soft:rgba(155,90,16,0.1);--console:#121316;--console-text:#f0efe9;--btn-bg:#141518;--btn-fg:#f8f7f3;--nav-bg:rgba(243,242,236,0.92);}
+    [data-theme='carbon']{--bg:#0b0c0e;--surface:#131519;--surface2:#1a1d23;--input:#0c0d10;--border:rgba(255,255,255,0.09);--border-strong:rgba(255,255,255,0.18);--ink:#f4f3ee;--text:#e3e2dc;--muted:#9a9ca4;--seal:#e0724b;--seal-hover:#ea8662;--seal-soft:rgba(224,114,75,0.12);--seal-border:rgba(224,114,75,0.34);--ok:#3fb984;--ok-soft:rgba(63,185,132,0.12);--red:#ea6166;--red-soft:rgba(234,97,102,0.12);--amber:#e0a03b;--amber-soft:rgba(224,160,59,0.12);--console:#08090b;--console-text:#f0efe9;--btn-bg:#f3f2ec;--btn-fg:#0c0d0f;--nav-bg:rgba(11,12,14,0.92);}
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.62;-webkit-font-smoothing:antialiased;}
+    a{color:var(--seal);text-decoration:none;}
+    a:hover{color:var(--seal-hover);text-decoration:underline;text-underline-offset:3px;}
+    .wrap{max-width:980px;margin:0 auto;padding:28px 24px 68px;border-left:1px solid var(--border);border-right:1px solid var(--border);min-height:calc(100vh - 58px);}
+    header{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--border);padding:0 24px;background:var(--nav-bg);backdrop-filter:blur(10px);}
+    .nav{max-width:980px;margin:0 auto;min-height:56px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;font-size:13.5px;}
+    .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;color:var(--ink);font-size:15.5px;letter-spacing:-0.02em;}
+    .brand:hover{text-decoration:none;color:var(--ink);}
+    .nav-links{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+    .nav-links a{color:var(--muted);font-weight:500;}
+    .nav-links a:hover{color:var(--ink);text-decoration:none;}
+    .cta-box{background:var(--seal-soft);border:1px solid var(--seal-border);border-left:3px solid var(--seal);border-radius:6px;padding:18px 22px;margin:28px 0;}
+    .cta-box strong{color:var(--ink);}
+    .btn{display:inline-flex;align-items:center;gap:6px;background:var(--btn-bg);color:var(--btn-fg);font-weight:600;font-size:13.5px;padding:9px 16px;border-radius:5px;margin-top:8px;text-decoration:none;border:1px solid transparent;cursor:pointer;}
+    .btn:hover{opacity:0.9;color:var(--btn-fg);text-decoration:none;}
+    .btn-seal{background:var(--seal);color:#fcfbf8;}
+    .btn-seal:hover{background:var(--seal-hover);color:#ffffff;}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px 22px;margin:18px 0;}
+    code,pre{font-family:'IBM Plex Mono',ui-monospace,Consolas,monospace;font-size:0.9em;}
+    pre{background:var(--console);border:1px solid var(--border);border-radius:6px;padding:15px 16px;overflow-x:auto;font-size:12.5px;color:var(--console-text);line-height:1.6;}
+    .pill{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:3px;font-family:'IBM Plex Mono',monospace;margin-right:6px;text-transform:uppercase;letter-spacing:0.04em;border:1px solid var(--border);}
+    .pill.error{background:var(--red-soft);color:var(--red);border-color:var(--red);}
+    .pill.warning{background:var(--amber-soft);color:var(--amber);border-color:var(--amber);}
+    .pill.auto{background:var(--ok-soft);color:var(--ok);border-color:var(--ok);}
+    .pill.neutral{background:var(--surface2);color:var(--muted);}
+    table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface);border:1px solid var(--border);}
+    th,td{border-bottom:1px solid var(--border);padding:10px 12px;text-align:left;}
+    th{background:var(--surface2);font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);}
+    h1{font-size:clamp(24px,3.2vw,34px);line-height:1.15;letter-spacing:-0.025em;color:var(--ink);margin:14px 0 12px;}
+    h2{font-size:18.5px;letter-spacing:-0.015em;color:var(--ink);margin-top:28px;border-bottom:1px solid var(--border);padding-bottom:7px;}
+    .input{width:100%;padding:9px 11px;border-radius:5px;border:1px solid var(--border-strong);background:var(--input);color:var(--ink);font-size:13.5px;}
+    .input-mono{font-family:'IBM Plex Mono',monospace;}
+    @media(max-width:860px){.wrap{border-left:none;border-right:none;padding:20px 16px 52px;}}
   </style>
 </head>
 <body>
   <header>
     <div class="nav">
-      <a class="brand" href="/">AnnexSeal — Zero-Egress EU CRA Workbench</a>
-      <div style="display:flex;gap:14px;flex-wrap:wrap">
-        <a href="/#workbench">Open Free Inspector</a>
-        <a href="/rules/">All 26 BSI Rules</a>
+      <a class="brand" href="/">
+        <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="6" fill="#141518"/>
+          <path d="M11.1 5.6H20.9L26.4 11.1V20.9L20.9 26.4H11.1L5.6 20.9V11.1L11.1 5.6Z" stroke="#F4F3EE" stroke-width="1.6"/>
+          <path d="M13.1 10.6H18.9L21.4 13.1V18.9L18.9 21.4H13.1L10.6 18.9V13.1L13.1 10.6Z" stroke="#D45D39" stroke-width="1.6"/>
+          <rect x="14.5" y="14.5" width="3" height="3" fill="#F4F3EE"/>
+        </svg>
+        AnnexSeal
+      </a>
+      <div class="nav-links">
+        <a href="/#workbench">Workbench</a>
+        <a href="/rules/">26 BSI Rules</a>
         <a href="/guides/">CRA &amp; ENISA Guides</a>
-        <a href="/kev/">KEV &amp; VEX Playbooks</a>
+        <a href="/kev/">KEV Playbooks</a>
         <a href="/#pricing">Pricing</a>
       </div>
     </div>
@@ -89,11 +116,11 @@ function renderShell({ title, description, canonicalPath, bodyHtml, jsonLd, hide
         : `<div class="cta-box">
       <strong>Fix this offline with 0 bytes uploaded to any cloud SaaS</strong>
       <p style="margin:6px 0 10px;color:var(--muted);font-size:14px">Drop your CycloneDX or SPDX SBOM into AnnexSeal&apos;s CSP-locked browser workbench or run <code>npx annexseal heal</code> locally inside air-gapped CI/CD.</p>
-      <a class="btn" href="/#workbench">Launch Zero-Egress Auto-Healer →</a>
+      <a class="btn btn-seal" href="/#workbench">Launch Zero-Egress Auto-Healer →</a>
     </div>`
     }
-    <footer style="margin-top:36px;padding-top:18px;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)">
-      <span>AnnexSeal — Zero-Egress EU CRA &amp; BSI TR-03183-2 v2.1.0 Workbench</span>
+    <footer style="margin-top:40px;padding-top:18px;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace">
+      <span>AnnexSeal · Zero-Egress EU CRA &amp; BSI v2.1.0 Workbench</span>
       <span style="display:flex;gap:14px;flex-wrap:wrap">
         <a href="/claim/">Claim License</a>
         <a href="/terms/">Terms</a>
@@ -159,7 +186,7 @@ for (const rule of BSI_CRA_RULES) {
       <div>
         <span class="pill ${rule.severity}">${esc(rule.severity.toUpperCase())}</span>
         ${rule.autoFixable ? '<span class="pill auto">Deterministic Auto-Heal Supported</span>' : ''}
-        <span class="pill" style="background:var(--surface2);color:#cbd5e1">${esc(rule.specRef)}</span>
+        <span class="pill neutral">${esc(rule.specRef)}</span>
       </div>
       <h1><code>${esc(rule.id)}</code> — ${esc(rule.title)}</h1>
       <div class="card">
@@ -796,15 +823,15 @@ writePage(
       <div class="card">
         <form id="claimForm" style="display:grid;gap:12px;max-width:560px">
           <div>
-            <label for="orderId" style="display:block;font-size:13px;color:var(--muted);margin-bottom:4px">Dodo Payment / Subscription ID</label>
-            <input id="orderId" required placeholder="pay_... or sub_..." style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:#050912;color:#fff;font-family:ui-monospace,monospace" />
+            <label for="orderId" style="display:block;font-size:12px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:5px">Dodo Payment / Subscription ID</label>
+            <input id="orderId" required placeholder="pay_... or sub_..." class="input input-mono" />
           </div>
           <div>
-            <label for="email" style="display:block;font-size:13px;color:var(--muted);margin-bottom:4px">Checkout Email Address</label>
-            <input id="email" type="email" required placeholder="security@yourcompany.eu" style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:#050912;color:#fff" />
+            <label for="email" style="display:block;font-size:12px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:5px">Checkout Email Address</label>
+            <input id="email" type="email" required placeholder="security@yourcompany.eu" class="input" />
           </div>
           <div>
-            <button type="submit" class="btn" style="border:none;cursor:pointer">Retrieve Offline License Key</button>
+            <button type="submit" class="btn btn-seal">Retrieve Offline License Key</button>
           </div>
         </form>
         <div id="claimResult" style="margin-top:16px"></div>
@@ -824,7 +851,7 @@ writePage(
             var out = document.getElementById('claimResult');
             out.textContent = '';
             var loading = document.createElement('p');
-            loading.style.color = '#94a3b8';
+            loading.style.color = 'var(--muted)';
             loading.textContent = attempt > 0 ? 'Waiting for payment webhook (' + attempt + '/3)...' : 'Checking license record...';
             out.appendChild(loading);
             try {
@@ -841,14 +868,14 @@ writePage(
               out.textContent = '';
               if (!res.ok || !data.record) {
                 var errP = document.createElement('p');
-                errP.style.color = '#f87171';
+                errP.style.color = 'var(--red)';
                 errP.textContent = data.error || 'License not found yet. If you just paid, wait 10 seconds and retry, or contact annexseal@gmail.com.';
                 out.appendChild(errP);
                 return;
               }
               var key = data.record.licenseKey;
               var okP = document.createElement('p');
-              okP.style.color = '#10b981';
+              okP.style.color = 'var(--ok)';
               okP.style.fontWeight = '700';
               okP.textContent = 'Offline License Key Ready (' + data.record.tier + ')';
               var pre = document.createElement('pre');
@@ -864,11 +891,7 @@ writePage(
 
               var activateBtn = document.createElement('button');
               activateBtn.type = 'button';
-              activateBtn.className = 'btn';
-              activateBtn.style.border = 'none';
-              activateBtn.style.cursor = 'pointer';
-              activateBtn.style.background = '#10b981';
-              activateBtn.style.color = '#03150e';
+              activateBtn.className = 'btn btn-seal';
               activateBtn.textContent = 'Activate in Browser & Open Workbench';
               activateBtn.addEventListener('click', function () {
                 try { localStorage.setItem('annexseal_offline_license_v1', key); } catch (e) {}
@@ -878,8 +901,6 @@ writePage(
               var copyBtn = document.createElement('button');
               copyBtn.type = 'button';
               copyBtn.className = 'btn';
-              copyBtn.style.border = 'none';
-              copyBtn.style.cursor = 'pointer';
               copyBtn.textContent = 'Copy Key for CLI / CI';
               copyBtn.addEventListener('click', function () {
                 if (navigator.clipboard) navigator.clipboard.writeText(key);
@@ -892,7 +913,7 @@ writePage(
 
               var hint = document.createElement('p');
               hint.style.fontSize = '13px';
-              hint.style.color = '#94a3b8';
+              hint.style.color = 'var(--muted)';
               hint.textContent = 'Save this key securely — export ANNEXSEAL_LICENSE_KEY in GitHub Actions or CI/CD for 100% air-gapped operation.';
               out.appendChild(okP);
               out.appendChild(pre);
@@ -901,7 +922,7 @@ writePage(
             } catch (err) {
               out.textContent = '';
               var netP = document.createElement('p');
-              netP.style.color = '#f87171';
+              netP.style.color = 'var(--red)';
               netP.textContent = 'Network error contacting license lookup. Please contact annexseal@gmail.com with your payment ID.';
               out.appendChild(netP);
             }
