@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: AnnexSeal BSI v2.1.0 Gate & Annex VII Seal
-        uses: AnnexSeal/annexseal@v1.1.0
+        uses: AnnexSeal/annexseal@v1.1.1
         with:
           sbom-path: dist/sbom.json
           lockfile-path: package-lock.json

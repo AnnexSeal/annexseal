@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://annexseal.pages.dev/sitemap.xml
+Sitemap: https://annexseal.pages.dev/sitemap.txt
+Sitemap: https://annexseal.pages.dev/feed.xml

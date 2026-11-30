@@ -10,7 +10,7 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = resolve(__dirname, '../dist');
 const SITE = 'https://annexseal.pages.dev';
-const TODAY = '2026-11-29';
+const TODAY = '2026-11-30';
 
 function esc(str) {
   return String(str)
@@ -941,7 +941,52 @@ writePage(
   }),
 );
 
-// 6. Write sitemap.xml
+// 6. Write HTML Sitemap Directory (/sitemap/), sitemap.xml, sitemap.txt, and Atom feed.xml
+const htmlSitemapGroups = [
+  {
+    title: 'Core Application & Compliance Hubs',
+    urls: [`${SITE}/`, `${SITE}/rules/`, `${SITE}/guides/`, `${SITE}/kev/`, `${SITE}/claim/`, `${SITE}/terms/`, `${SITE}/privacy/`, `${SITE}/refund/`],
+  },
+  {
+    title: `All ${BSI_CRA_RULES.length} BSI TR-03183-2 v2.1.0 & EU CRA Rules`,
+    urls: BSI_CRA_RULES.map((r) => `${SITE}/rules/${r.slug}/`),
+  },
+  {
+    title: `${GUIDES.length} Engineering Compliance Guides`,
+    urls: GUIDES.map((g) => `${SITE}/guides/${g.slug}/`),
+  },
+  {
+    title: `${BUILTIN_KEV_INDEX.length} Offline CISA KEV & CVE Playbooks`,
+    urls: BUILTIN_KEV_INDEX.map((k) => `${SITE}/kev/${k.cveId.toLowerCase()}/`),
+  },
+];
+
+sitemapUrls.push(`${SITE}/sitemap/`);
+writePage(
+  'sitemap/index.html',
+  renderShell({
+    title: 'Complete Sitemap — BSI Rules, EU CRA Guides & KEV Playbooks',
+    description:
+      'Complete directory of all AnnexSeal zero-egress EU CRA, BSI TR-03183-2 v2.1.0 rules, technical guides, and offline CISA KEV playbooks.',
+    canonicalPath: '/sitemap/',
+    hideCta: true,
+    bodyHtml: `
+      <h1>AnnexSeal Sitemap (${sitemapUrls.length} Pages)</h1>
+      <p style="color:var(--muted)">Direct HTML index of all BSI TR-03183-2 v2.1.0 rules, EU CRA / ENISA SRP guides, offline CISA KEV playbooks, and legal documentation. Machine-readable feeds: <a href="/sitemap.xml">sitemap.xml</a> · <a href="/sitemap.txt">sitemap.txt</a> · <a href="/feed.xml">feed.xml</a>.</p>
+      ${htmlSitemapGroups
+        .map(
+          (g) => `<div class="card">
+        <h2 style="margin-top:0">${esc(g.title)}</h2>
+        <ul style="columns:2;gap:24px;padding-left:18px;font-size:13px;line-height:1.8">
+          ${g.urls.map((u) => `<li><a href="${esc(u.replace(SITE, ''))}">${esc(u.replace(SITE, ''))}</a></li>`).join('\n')}
+        </ul>
+      </div>`,
+        )
+        .join('\n')}
+    `,
+  }),
+);
+
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapUrls
@@ -957,4 +1002,42 @@ ${sitemapUrls
 `;
 
 writePage('sitemap.xml', sitemapXml);
-console.log(`AnnexSeal SEO Generator: wrote ${sitemapUrls.length} canonical URLs + sitemap.xml into ${distDir}`);
+writePage('sitemap.txt', `${sitemapUrls.join('\n')}\n`);
+
+const atomEntries = [
+  ...GUIDES.map((g) => ({
+    title: g.title,
+    url: `${SITE}/guides/${g.slug}/`,
+    summary: g.description,
+  })),
+  ...BSI_CRA_RULES.map((r) => ({
+    title: `${r.id}: ${r.title}`,
+    url: `${SITE}/rules/${r.slug}/`,
+    summary: r.summary,
+  })),
+];
+
+const atomFeed = `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>AnnexSeal — EU CRA &amp; BSI TR-03183-2 Compliance Hub</title>
+  <id>${SITE}/</id>
+  <link href="${SITE}/" />
+  <link href="${SITE}/feed.xml" rel="self" />
+  <updated>${TODAY}T00:00:00Z</updated>
+  <author><name>AnnexSeal Engineering</name></author>
+${atomEntries
+  .map(
+    (e) => `  <entry>
+    <title>${esc(e.title)}</title>
+    <id>${esc(e.url)}</id>
+    <link href="${esc(e.url)}" />
+    <updated>${TODAY}T00:00:00Z</updated>
+    <summary>${esc(e.summary)}</summary>
+  </entry>`,
+  )
+  .join('\n')}
+</feed>
+`;
+
+writePage('feed.xml', atomFeed);
+console.log(`AnnexSeal SEO Generator: wrote ${sitemapUrls.length} canonical URLs + sitemap.xml + sitemap.txt + feed.xml + /sitemap/ into ${distDir}`);

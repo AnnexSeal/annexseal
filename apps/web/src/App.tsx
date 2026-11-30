@@ -326,6 +326,7 @@ export function App() {
                 <li><a href="/guides/enisa-srp-24h-early-warning-guide/">ENISA SRP 24h Guide</a></li>
                 <li><a href="/guides/eu-cra-annex-vii-technical-file/">Annex VII Technical File</a></li>
                 <li><a href="/kev/">Offline CISA KEV Playbooks</a></li>
+                <li><a href="/sitemap/">Full HTML Sitemap</a></li>
               </ul>
             </div>
 

@@ -3,11 +3,11 @@ description: 'Zero-egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM validator, auto-he
 author: 'AnnexSeal'
 branding:
   icon: 'shield'
-  color: 'blue'
+  color: 'orange'
 
 inputs:
   sbom-path:
-    description: 'Path to CycloneDX (1.4-1.6) or SPDX (2.3/3.0.1) JSON SBOM file'
+    description: 'Path to CycloneDX JSON/XML (1.4-1.6) or SPDX JSON/Tag-Value (2.2/2.3/3.0.1) SBOM file'
     required: true
   mode:
     description: 'Execution mode: validate (Free) | heal (Pro) | pack (Pro)'
@@ -18,7 +18,7 @@ inputs:
     required: false
     default: 'cyclonedx-1.6'
   lockfile-path:
-    description: 'Optional lockfile (package-lock.json, Cargo.lock, go.sum, requirements.txt, pom.xml) for real SHA-512 & URI enrichment'
+    description: 'Optional lockfile across 11 ecosystems (npm, pnpm, yarn, Cargo, Go, pip, Poetry, uv, Maven, Composer, Ruby, .NET) for real SHA-512 & URI enrichment'
     required: false
     default: ''
   artifacts-dir:

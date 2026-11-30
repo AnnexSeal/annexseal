@@ -2,11 +2,37 @@
 
 **Zero-Egress EU Cyber Resilience Act (CRA), BSI TR-03183-2 v2.1.0 & US FDA 510(k) SBOM Auto-Healer, Release Diff, Multi-SBOM Merger, Offline CISA KEV Triage & Ed25519-Signed 10-Year Annex VII Packager.**
 
-0 bytes ever leave your browser or CI runner. Live Workbench: https://annexseal.pages.dev
+[![npm version](https://img.shields.io/npm/v/annexseal?color=b94422&label=npm%20annexseal)](https://www.npmjs.com/package/annexseal)
+[![Zero Egress](https://img.shields.io/badge/CSP-connect--src%20'none'-157347)](https://annexseal.pages.dev/)
+[![Offline CISA KEV](https://img.shields.io/badge/Offline%20CISA%20KEV-1%2C808%20CVEs-141518)](https://annexseal.pages.dev/kev/)
+[![License](https://img.shields.io/badge/License-MIT%20Core%20%2B%20Commercial%20Pro-525660)](./LICENSE)
+
+**0 bytes ever leave your browser or CI runner.** Live Zero-Egress Workbench: **[https://annexseal.pages.dev](https://annexseal.pages.dev/)**
+
+<p align="center">
+  <a href="https://annexseal.pages.dev/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/hero-carbon.png" />
+      <source media="(prefers-color-scheme: light)" srcset="./docs/assets/hero-paper.png" />
+      <img alt="AnnexSeal Zero-Egress EU CRA & BSI TR-03183-2 v2.1.0 Workbench" src="./docs/assets/hero-paper.png" width="100%" />
+    </picture>
+  </a>
+</p>
+
+<details>
+<summary><strong>Preview: 7-Tab Browser-Local Workbench (Inspector · Auto-Heal · KEV/VEX · Annex VII · ENISA SRP · Diff &amp; Merge · Licenses &amp; CRA)</strong></summary>
+
+<br />
+
+![AnnexSeal Workbench Inspector — Braun Carbon Theme](./docs/assets/workbench-carbon.png)
+
+</details>
+
+---
 
 ## Why AnnexSeal?
 
-Free SBOM linters only tell you your CycloneDX or SPDX file failed **BSI TR-03183-2 v2.1.0**. Cloud compliance platforms charge per product and force you to upload sensitive firmware inventories. **AnnexSeal v1.1.0** fixes the hard parts locally and deterministically:
+Free SBOM linters only tell you your CycloneDX or SPDX file failed **BSI TR-03183-2 v2.1.0**. Cloud compliance platforms charge per product and force you to upload sensitive firmware inventories. **AnnexSeal v1.1.1** fixes the hard parts locally and deterministically:
 
 1. **Multi-Regulation Offline Inspector (Free, 5 Profiles + SARIF 2.1.0):** Validates **CycloneDX JSON/XML (1.4–1.6)** and **SPDX JSON/Tag-Value (2.2/2.3/3.0.1)** against **BSI TR-03183-2 v2.1.0**, **EU CRA**, **US FDA 510(k) MedTech**, **CISA 2025 Minimum Elements**, and **NTIA**.
 2. **Full Official Offline CISA KEV Catalog (`1,808+` CVEs) + OpenVEX / CSAF 2.0 Triage:** Scans SBOMs completely offline against the bundled official CISA KEV catalog plus curated exact-semver OSS/embedded rules (extendable via `--kev-db`). Export `OpenVEX v0.2.0` + `CSAF 2.0 VEX` (Pro).
@@ -47,7 +73,7 @@ npx annexseal verify release-annex-vii.zip
 
 ```yaml
 - name: EU CRA & BSI TR-03183-2 Gate
-  uses: AnnexSeal/annexseal@v1.1.0
+  uses: AnnexSeal/annexseal@v1.1.1
   with:
     sbom-path: dist/sbom.json
     lockfile-path: pnpm-lock.yaml
@@ -65,7 +91,7 @@ npx annexseal verify release-annex-vii.zip
 - `packages/core` — Pure TypeScript zero-egress engine (runs in Browser Web Workers, Node.js, and Cloudflare Workers)
 - `packages/cli` — `annexseal` CLI binary
 - `action/` — Publishable GitHub Action (`AnnexSeal/annexseal`)
-- `apps/web` — `$0/mo` Cloudflare Pages 100% browser-local workbench (`CSP connect-src 'none'`) + 90-page programmatic SEO hub
+- `apps/web` — `$0/mo` Cloudflare Pages 100% browser-local workbench (`CSP connect-src 'none'`) + 91-page programmatic compliance hub
 - `workers/license-issuer` — `$0/mo` Cloudflare Worker for Dodo Payments webhook → offline Ed25519 license key minting & optional Resend auto-email delivery
 
 ## Licensing

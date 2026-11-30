@@ -1,6 +1,6 @@
 {
   "name": "annexseal",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Zero-egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM Auto-Healer, Offline VEX Triage & Ed25519-Signed 10-Year Annex VII Packager CLI",
   "license": "SEE LICENSE IN LICENSE",
   "author": "AnnexSeal <annexseal@gmail.com>",
@@ -16,7 +16,7 @@
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": ["dist", "LICENSE", "LICENSE-COMMERCIAL.md"],
   "keywords": [
     "eu-cra",
     "cyber-resilience-act",
@@ -38,7 +38,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@annexseal/core": "1.1.0"
+    "@annexseal/core": "1.1.1"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

@@ -137,9 +137,11 @@ function printProUpgradeGate(command: string, reason: string): number {
   return 2;
 }
 
+const CLI_VERSION = '1.1.1';
+
 function printHelp(): void {
   console.log(`
-AnnexSeal v1.1.0 — Zero-Egress EU CRA, BSI TR-03183-2 v2.1.0, US FDA 510(k) & CISA 2025 SBOM Toolkit
+AnnexSeal v${CLI_VERSION} — Zero-Egress EU CRA, BSI TR-03183-2 v2.1.0, US FDA 510(k) & CISA 2025 SBOM Toolkit
 Offline CISA KEV Catalog: ${CISA_KEV_CATALOG_VERSION} (${CISA_KEV_TOTAL_COUNT} CVEs bundled offline)
 Input Formats: CycloneDX JSON/XML (1.4-1.6), SPDX 2.2/2.3 JSON & Tag-Value (.spdx), SPDX 3.0.1 JSON-LD
 
@@ -164,6 +166,11 @@ PRO COMMANDS (Offline Ed25519 License Key via ANNEXSEAL_LICENSE_KEY, or --demo p
 
 export function runCli(argv: string[] = process.argv): number {
   const { command, positionals, flags } = parseArgs(argv);
+
+  if (command === 'version' || flagBool(flags, 'version', 'v')) {
+    console.log(CLI_VERSION);
+    return 0;
+  }
 
   if (command === 'help' || flagBool(flags, 'help', 'h')) {
     printHelp();

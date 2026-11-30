@@ -1,6 +1,6 @@
 {
   "name": "@annexseal/core",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Zero-egress EU CRA & BSI TR-03183-2 v2.1.0 SBOM parser, validator, auto-healer, bidirectional CycloneDX 1.6 <-> SPDX 3.0.1 converter, offline VEX triage & Ed25519 Annex VII bundler",
   "license": "SEE LICENSE IN LICENSE",
   "author": "AnnexSeal <annexseal@gmail.com>",
@@ -20,7 +20,7 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": ["dist", "LICENSE", "LICENSE-COMMERCIAL.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
