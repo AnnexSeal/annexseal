@@ -3,14 +3,14 @@
 **Zero-Egress EU Cyber Resilience Act (CRA), BSI TR-03183-2 v2.1.0 & US FDA 510(k) SBOM Auto-Healer, Release Diff, Multi-SBOM Merger, Offline CISA KEV Triage & Ed25519-Signed 10-Year Annex VII Packager.**
 
 [![npm version](https://img.shields.io/npm/v/annexseal?color=b94422&label=npm%20annexseal)](https://www.npmjs.com/package/annexseal)
-[![Zero Egress](https://img.shields.io/badge/CSP-connect--src%20'none'-157347)](https://annexseal.pages.dev/)
-[![Offline CISA KEV](https://img.shields.io/badge/Offline%20CISA%20KEV-1%2C808%20CVEs-141518)](https://annexseal.pages.dev/kev/)
+[![Zero Egress](https://img.shields.io/badge/CSP-connect--src%20'none'-157347)](https://annexseal.dev/)
+[![Offline CISA KEV](https://img.shields.io/badge/Offline%20CISA%20KEV-1%2C808%20CVEs-141518)](https://annexseal.dev/kev/)
 [![License](https://img.shields.io/badge/License-MIT%20Core%20%2B%20Commercial%20Pro-525660)](./LICENSE)
 
-**0 bytes ever leave your browser or CI runner.** Live Zero-Egress Workbench: **[https://annexseal.pages.dev](https://annexseal.pages.dev/)**
+**0 bytes ever leave your browser or CI runner.** Live Zero-Egress Workbench: **[https://annexseal.dev](https://annexseal.dev/)**
 
 <p align="center">
-  <a href="https://annexseal.pages.dev/">
+  <a href="https://annexseal.dev/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/hero-carbon.png" />
       <source media="(prefers-color-scheme: light)" srcset="./docs/assets/hero-paper.png" />

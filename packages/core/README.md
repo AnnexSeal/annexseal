@@ -1,6 +1,6 @@
 # @annexseal/core
 
-Pure TypeScript, zero-egress EU Cyber Resilience Act (CRA) & BSI TR-03183-2 v2.1.0 SBOM engine powering the [`annexseal`](https://www.npmjs.com/package/annexseal) CLI, GitHub Action, and browser-local workbench (https://annexseal.pages.dev/).
+Pure TypeScript, zero-egress EU Cyber Resilience Act (CRA) & BSI TR-03183-2 v2.1.0 SBOM engine powering the [`annexseal`](https://www.npmjs.com/package/annexseal) CLI, GitHub Action, and browser-local workbench (https://annexseal.dev/).
 
 Runs identically in Node.js, Browser Web Workers, and Cloudflare Workers:
 - Parses CycloneDX `1.4–1.6` JSON, SPDX `2.3` JSON, and SPDX `3.0.1` JSON-LD

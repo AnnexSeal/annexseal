@@ -131,7 +131,7 @@ function printProUpgradeGate(command: string, reason: string): number {
       'How to unlock (100% air-gapped — zero telemetry, zero phone-home):',
       '  1. Set ANNEXSEAL_LICENSE_KEY="ANX1.<payload>.<sig>" (or pass --license-key)',
       '  2. Preview output without a license key by adding --demo (prints summary preview only)',
-      '  3. Get an instant offline Ed25519 license key at https://annexseal.pages.dev/#pricing',
+      '  3. Get an instant offline Ed25519 license key at https://annexseal.dev/#pricing',
     ].join('\n'),
   );
   return 2;

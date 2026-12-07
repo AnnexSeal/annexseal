@@ -538,13 +538,13 @@ export function reportToSarif(report: ValidationReport, artifactUri = 'sbom.json
           driver: {
             name: 'AnnexSeal',
             version: '1.1.0',
-            informationUri: 'https://annexseal.pages.dev',
+            informationUri: 'https://annexseal.dev',
             rules: BSI_CRA_RULES.map((r) => ({
               id: r.id,
               name: r.slug,
               shortDescription: { text: r.title },
               fullDescription: { text: r.summary },
-              helpUri: `https://annexseal.pages.dev/rules/${r.slug}/`,
+              helpUri: `https://annexseal.dev/rules/${r.slug}/`,
               defaultConfiguration: {
                 level: r.severity === 'error' ? 'error' : r.severity === 'warning' ? 'warning' : 'note',
               },

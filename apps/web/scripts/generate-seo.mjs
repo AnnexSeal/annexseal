@@ -9,8 +9,8 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = resolve(__dirname, '../dist');
-const SITE = 'https://annexseal.pages.dev';
-const TODAY = '2026-11-30';
+const SITE = 'https://annexseal.dev';
+const TODAY = '2026-12-07';
 
 function esc(str) {
   return String(str)
@@ -844,7 +844,7 @@ writePage(
           if (preOrder) document.getElementById('orderId').value = preOrder;
           if (preEmail) document.getElementById('email').value = preEmail;
 
-          var endpoint = 'https://annexseal-license-issuer.ledgrik-3pl-audit.workers.dev/lookup';
+          var endpoint = 'https://license.annexseal.dev/lookup';
           async function lookupKey(attempt) {
             var orderId = document.getElementById('orderId').value.trim();
             var email = document.getElementById('email').value.trim();

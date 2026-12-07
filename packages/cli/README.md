@@ -3,7 +3,7 @@
 **Zero-Egress EU Cyber Resilience Act (CRA) & BSI TR-03183-2 v2.1.0 SBOM Validator, Deterministic Auto-Healer, Offline CISA KEV/VEX Triage & Ed25519-Signed 10-Year Annex VII Packager.**
 
 - **0 bytes leave your machine** — works 100% air-gapped in CI/CD, Docker, and local terminals.
-- **Browser Workbench (CSP `connect-src 'none'`):** https://annexseal.pages.dev/
+- **Browser Workbench (CSP `connect-src 'none'`):** https://annexseal.dev/
 - **Source & GitHub Action:** https://github.com/AnnexSeal/annexseal
 
 ## Quickstart
@@ -25,4 +25,4 @@ npx annexseal pack sbom-bsi-1.6.json --manufacturer "Your Corp GmbH" --address "
 
 ## License & Support
 
-Core CLI validation & bundle verification are free forever (MIT). Pro deterministic auto-healing, SPDX 3.0.1 conversion, OpenVEX/CSAF 2.0 export, ENISA SRP 24h/72h/14d dossiers, and signed Annex VII bundling unlock via offline `Ed25519` keys at https://annexseal.pages.dev/#pricing.
+Core CLI validation & bundle verification are free forever (MIT). Pro deterministic auto-healing, SPDX 3.0.1 conversion, OpenVEX/CSAF 2.0 export, ENISA SRP 24h/72h/14d dossiers, and signed Annex VII bundling unlock via offline `Ed25519` keys at https://annexseal.dev/#pricing.

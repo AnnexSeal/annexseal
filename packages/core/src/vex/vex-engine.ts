@@ -230,7 +230,7 @@ export function generateOpenVex(
     sbom.rootComponent?.purl ??
     `pkg:generic/${encodeURIComponent(sbom.rootComponent?.name ?? 'product')}@${encodeURIComponent(sbom.rootComponent?.version ?? '1.0.0')}`;
 
-  const docId = `https://annexseal.pages.dev/openvex/${(sbom.serialNumber ?? 'doc').replace(/[^A-Za-z0-9._-]/g, '-')}`;
+  const docId = `https://annexseal.dev/openvex/${(sbom.serialNumber ?? 'doc').replace(/[^A-Za-z0-9._-]/g, '-')}`;
 
   return {
     '@context': 'https://openvex.dev/ns/v0.2.0',

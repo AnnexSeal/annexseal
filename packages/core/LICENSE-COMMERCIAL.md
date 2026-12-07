@@ -14,7 +14,7 @@ This license governs the **Pro / Commercial Modules** of AnnexSeal, including:
 You may inspect, audit, and review the source code of the Pro Modules for security assurance, air-gapped procurement approval, and vulnerability verification, and run built-in `--demo` / browser live preview modes for internal evaluation.
 
 ## 2. Commercial & Production Use Requires a Paid License
-Any commercial, internal organizational, CI/CD pipeline, or production execution of the Pro Modules requires a valid, unexpired, non-revoked **AnnexSeal Team Pro** or **Org Air-Gapped** offline cryptographic license key (`ANX1.<payload>.<sig>`) purchased from AnnexSeal (https://annexseal.pages.dev/#pricing).
+Any commercial, internal organizational, CI/CD pipeline, or production execution of the Pro Modules requires a valid, unexpired, non-revoked **AnnexSeal Team Pro** or **Org Air-Gapped** offline cryptographic license key (`ANX1.<payload>.<sig>`) purchased from AnnexSeal (https://annexseal.dev/#pricing).
 
 - **Team Pro:** Licensed for one legal organization across unlimited internal repositories, products, and CI runners during the active subscription period.
 - **Org Air-Gapped:** Includes Team Pro rights plus organization-owned signing keys, custom offline KEV databases, and multi-client compliance consultancy packaging rights.

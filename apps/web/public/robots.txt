@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://annexseal.pages.dev/sitemap.xml
-Sitemap: https://annexseal.pages.dev/sitemap.txt
-Sitemap: https://annexseal.pages.dev/feed.xml
+Sitemap: https://annexseal.dev/sitemap.xml
+Sitemap: https://annexseal.dev/sitemap.txt
+Sitemap: https://annexseal.dev/feed.xml

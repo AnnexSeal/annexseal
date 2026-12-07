@@ -183,7 +183,7 @@ async function sendLicenseEmail(
   }
 
   const from = env.EMAIL_FROM?.trim() || 'AnnexSeal Licensing <onboarding@resend.dev>';
-  const claimBase = env.CLAIM_URL?.trim() || 'https://annexseal.pages.dev/claim/';
+  const claimBase = env.CLAIM_URL?.trim() || 'https://annexseal.dev/claim/';
   const claimLink = `${claimBase}?order_id=${encodeURIComponent(record.orderId)}&email=${encodeURIComponent(record.email)}`;
   const expDate = new Date(record.expiresAt * 1000).toISOString().slice(0, 10);
   const tierLabel = record.tier === 'org-airgapped' ? 'Org Air-Gapped' : 'Team Pro';

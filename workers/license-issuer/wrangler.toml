@@ -8,7 +8,7 @@ KEY_ID = "anx-prod-2026-1"
 TEAM_MONTHLY_PRODUCT_ID = "pdt_0NsvE3juaCkUmlTJ6OIkB"
 TEAM_ANNUAL_PRODUCT_ID = "pdt_0NsvEV90xSlfxLXu0FJpb"
 ORG_ANNUAL_PRODUCT_ID = "pdt_0NsvEcvbMtkCZHXkx1eKs"
-CLAIM_URL = "https://annexseal.pages.dev/claim/"
+CLAIM_URL = "https://annexseal.dev/claim/"
 
 [[kv_namespaces]]
 binding = "LICENSES"
