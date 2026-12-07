@@ -210,7 +210,7 @@ async function sendLicenseEmail(
     '  npx annexseal heal sbom.json -o healed-1.6.json',
     '',
     `Order / Subscription ID: ${record.orderId}`,
-    'Support: annexseal@gmail.com',
+    'Support: support@annexseal.dev',
   ].join('\n');
 
   const html = `
@@ -227,7 +227,7 @@ async function sendLicenseEmail(
       <p style="font-size:13px;color:#475569"><strong>CLI / GitHub Actions (zero phone-home):</strong><br/>
         <code>export ANNEXSEAL_LICENSE_KEY="${escapeHtml(record.licenseKey)}"</code></p>
       <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0"/>
-      <p style="font-size:12px;color:#64748b">Order ID: <code>${escapeHtml(record.orderId)}</code> • Need help? Reply or email <a href="mailto:annexseal@gmail.com">annexseal@gmail.com</a>.</p>
+      <p style="font-size:12px;color:#64748b">Order ID: <code>${escapeHtml(record.orderId)}</code> • Need help? Reply or email <a href="mailto:support@annexseal.dev">support@annexseal.dev</a>.</p>
     </div>`;
 
   try {
@@ -240,7 +240,7 @@ async function sendLicenseEmail(
       body: JSON.stringify({
         from,
         to: [record.email],
-        reply_to: 'annexseal@gmail.com',
+        reply_to: 'support@annexseal.dev',
         subject,
         text,
         html,

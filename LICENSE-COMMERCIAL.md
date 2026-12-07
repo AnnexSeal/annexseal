@@ -1,6 +1,6 @@
 # AnnexSeal Commercial Source-Available License (Pro Modules)
 
-Copyright (c) 2026 AnnexSeal (<annexseal@gmail.com>). All rights reserved.
+Copyright (c) 2026 AnnexSeal (<support@annexseal.dev>). All rights reserved.
 
 This license governs the **Pro / Commercial Modules** of AnnexSeal, including:
 - Deterministic SBOM Auto-Healer & Converter (`packages/core/src/healer/*`)
