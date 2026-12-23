@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CISA_KEV_CATALOG_VERSION, CISA_KEV_TOTAL_COUNT } from '@annexseal/core';
+import { BRAND } from '../brand.js';
 import {
   IconArrowRight,
   IconCheck,
@@ -243,6 +244,48 @@ export function OverviewView({
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Verified Official Standards & Registry Trust Strip */}
+      <section className="registry-band" aria-label="Official standards registries">
+        <div className="container">
+          <div className="arch-frame registry-inner">
+            <span className="registry-label">Verified Standards Listings</span>
+            <div className="registry-items">
+              <a
+                href={BRAND.registries.cyclonedxToolCenter}
+                target="_blank"
+                rel="noreferrer"
+                className="registry-pill"
+              >
+                <span className="registry-dot" />
+                <strong>OWASP CycloneDX</strong> Tool Center
+              </a>
+              <a
+                href={BRAND.registries.spdxToolsDirectory}
+                target="_blank"
+                rel="noreferrer"
+                className="registry-pill"
+              >
+                <span className="registry-dot" />
+                <strong>Linux Foundation SPDX</strong> Tools (SPDX 3.0)
+              </a>
+              <a
+                href={BRAND.registries.githubMarketplace}
+                target="_blank"
+                rel="noreferrer"
+                className="registry-pill"
+              >
+                <span className="registry-dot" />
+                <strong>GitHub Marketplace</strong> Action
+              </a>
+              <span className="registry-pill static">
+                <span className="registry-dot ok" />
+                <strong>0 Bytes Egress</strong> · CSP connect-src &apos;none&apos;
+              </span>
             </div>
           </div>
         </div>

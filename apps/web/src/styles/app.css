@@ -2198,3 +2198,522 @@ input[type='checkbox'] {
   font-size: 11.5px;
   color: var(--text-dim);
 }
+
+/* ─── Official Standards Registry Trust Strip ──────────────────────────────── */
+.registry-band {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.registry-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 15px 36px;
+}
+
+@media (max-width: 900px) {
+  .registry-inner {
+    padding: 14px 0;
+  }
+}
+
+.registry-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.registry-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.registry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-decoration: none;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.registry-pill strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.registry-pill:hover {
+  border-color: var(--seal-border);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.registry-pill.static {
+  cursor: default;
+}
+
+.registry-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--seal);
+  flex-shrink: 0;
+}
+
+.registry-dot.ok {
+  background: var(--ok);
+}
+
+/* ─── Pricing Trust Strip & Procurement Bar ────────────────────────────────── */
+.pricing-trust-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 16px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ok-ink);
+}
+
+.pricing-trust-strip a {
+  color: var(--ok-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ok-border);
+  text-underline-offset: 3px;
+}
+
+.pricing-trust-strip a:hover {
+  color: var(--ink);
+}
+
+.procurement-bar {
+  margin-top: 24px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.procurement-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.compare-table td.hl {
+  background: var(--seal-soft);
+  color: var(--ink);
+}
+
+.compare-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mobile-scroll-hint {
+  display: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+@media (max-width: 680px) {
+  .mobile-scroll-hint {
+    display: inline-block;
+  }
+}
+
+/* ─── Inspect -> Auto-Heal Bridge & Masked Pro Preview ─────────────────────── */
+.bridge-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--seal-soft);
+  border: 1px solid var(--seal-border);
+  color: var(--ink);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.bridge-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.locked-code-wrap {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--console-bg);
+}
+
+.locked-code-preview {
+  border: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  max-height: 210px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+}
+
+.locked-code-overlay {
+  padding: 16px 18px;
+  background: var(--console-surface);
+  border-top: 1px solid var(--console-border);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.locked-code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--console-text);
+}
+
+.locked-code-sub {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--console-muted);
+}
+
+.locked-code-sub code {
+  color: var(--console-text);
+}
+
+.enisa-locked-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--seal-border);
+  background: var(--seal-soft);
+}
+
+.enisa-locked-meta {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  flex: 1;
+  min-width: 220px;
+}
+
+.enisa-locked-meta strong {
+  color: var(--ink);
+}
+
+/* ─── Wide Upgrade & Certificate Modals ────────────────────────────────────── */
+.modal-wide {
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.upgrade-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 620px) {
+  .upgrade-plan-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.upgrade-plan-card {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.upgrade-plan-card.featured {
+  border-color: var(--seal);
+  background: var(--seal-soft);
+}
+
+.upgrade-plan-name {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.upgrade-plan-price {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.upgrade-plan-price span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.upgrade-plan-desc {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.upgrade-org-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-alt);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.upgrade-org-link {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--seal);
+  white-space: nowrap;
+}
+
+.upgrade-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ok-ink);
+  margin-bottom: 14px;
+}
+
+.upgrade-trust-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.upgrade-utility-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.key-drawer {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+/* ─── Audit Readiness Certificate Preview Card ─────────────────────────────── */
+.cert-preview-sheet {
+  position: relative;
+  background: #fcfbf8;
+  color: #131417;
+  border: 1px solid #d5d2c7;
+  border-radius: var(--radius-sm);
+  padding: 20px 22px;
+  overflow: hidden;
+}
+
+.cert-preview-sheet.watermarked {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cert-watermark-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform: rotate(-16deg);
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(185, 68, 34, 0.16);
+  text-align: center;
+}
+
+.cert-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #131417;
+  margin-bottom: 14px;
+}
+
+.cert-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b94422;
+}
+
+.cert-prod {
+  font-size: 18px;
+  font-weight: 700;
+  color: #131417;
+  margin-top: 3px;
+}
+
+.cert-prod span {
+  font-weight: 400;
+  color: #5c606b;
+}
+
+.cert-meta-line {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #5c606b;
+  margin-top: 4px;
+}
+
+.cert-score-box {
+  padding: 8px 12px;
+  border-radius: var(--radius-xs);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.cert-score-box.ok {
+  background: rgba(21, 115, 71, 0.1);
+  border: 1px solid #157347;
+  color: #0f5635;
+}
+
+.cert-score-box.bad {
+  background: rgba(190, 42, 48, 0.1);
+  border: 1px solid #be2a30;
+  color: #8f1d22;
+}
+
+.cert-score-num {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.cert-score-sub {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+}
+
+.cert-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 580px) {
+  .cert-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.cert-kpi {
+  background: #f3f2ec;
+  border: 1px solid #dfdcd1;
+  border-radius: var(--radius-xs);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cert-kpi strong {
+  font-family: var(--mono);
+  font-size: 16px;
+  color: #131417;
+}
+
+.cert-kpi span {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  color: #5c606b;
+}
+
+.cert-attest-bar {
+  background: #141518;
+  color: #e3e2dc;
+  border-radius: var(--radius-xs);
+  padding: 10px 12px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+.cert-attest-bar strong {
+  color: #f4f3ee;
+}

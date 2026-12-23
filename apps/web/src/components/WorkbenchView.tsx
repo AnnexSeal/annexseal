@@ -5,6 +5,7 @@ import {
   CISA_KEV_TOTAL_COUNT,
   CRA_PRODUCT_CATEGORIES,
   ENISA_SRP_PORTAL_URL,
+  analyzeLicensePolicy,
   classifyCraProduct,
   type AnnexViiMetadata,
   type BundleVerificationResult,
@@ -23,8 +24,15 @@ import {
   type VexStatus,
 } from '@annexseal/core';
 import { DIFF_DEMO_CANDIDATE_JSON, SAMPLE_PRESETS } from '../data/sample-sboms.js';
+import {
+  buildAuditCertificateSummary,
+  renderAuditCertificateHtml,
+  sha256HexString,
+  truncateJsonPreview,
+  type AuditCertificateSummary,
+} from '../utils/auditCertificate.js';
 import type { WorkerRequest, WorkerResponse } from '../worker/sbom.worker.js';
-import { IconArrowRight, IconCheck, IconCopy, IconUpload } from './Icons.js';
+import { IconArrowRight, IconCheck, IconCopy, IconCross, IconKey, IconUpload } from './Icons.js';
 
 export type WorkbenchTab =
   | 'inspect'
@@ -172,6 +180,47 @@ export function WorkbenchView({
     CRA_PRODUCT_CATEGORIES[5]!.id,
   );
   const [craAppliedNotice, setCraAppliedNotice] = useState<string | null>(null);
+  const [certPreview, setCertPreview] = useState<AuditCertificateSummary | null>(null);
+
+  const handleOpenAuditCertificate = async () => {
+    if (!analysis) return;
+    const sbomSha256 = await sha256HexString(sbomText);
+    const computedLicenseReport =
+      licenseReport ??
+      analyzeLicensePolicy(analysis.sbom, {
+        blockStrongCopyleft,
+        blockWeakCopyleft,
+        blockSourceAvailable,
+        blockUnknown: blockUnknownLic,
+      });
+    const summary = buildAuditCertificateSummary({
+      sbom: analysis.sbom,
+      report: analysis.report,
+      healResult,
+      licenseReport: computedLicenseReport,
+      profile,
+      supplierName,
+      sbomFilename,
+      sbomSha256,
+      triagedKevCount: vexStatements.filter((v) => v.status === 'not_affected' || v.status === 'fixed')
+        .length,
+    });
+    setCertPreview(summary);
+  };
+
+  const handleDownloadAuditCertificate = (summary: AuditCertificateSummary) => {
+    if (!isPro) {
+      setCertPreview(null);
+      onRequirePro('Executive Audit Readiness Certificate (HTML/PDF)');
+      return;
+    }
+    const html = renderAuditCertificateHtml(summary, {
+      watermarked: false,
+      licensedOrg: licensePayload?.org ?? supplierName,
+    });
+    const safeSlug = summary.productName.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+    downloadText(html, `annexseal-audit-certificate-${safeSlug}.html`, 'text/html');
+  };
 
   useEffect(() => {
     const w = new Worker(new URL('../worker/sbom.worker.ts', import.meta.url), { type: 'module' });
@@ -841,6 +890,13 @@ export function WorkbenchView({
                 >
                   Download JSON
                 </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void handleOpenAuditCertificate()}
+                >
+                  Audit Certificate (PDF) {!isPro && '(Preview)'}
+                </button>
                 {report.summary.autoFixableCount > 0 && (
                   <button
                     type="button"
@@ -856,6 +912,32 @@ export function WorkbenchView({
                 )}
               </div>
             </div>
+
+            {!isPro && report.summary.autoFixableCount > 0 && report.score < 100 && (
+              <div className="bridge-banner">
+                <div>
+                  <strong>
+                    {report.summary.autoFixableCount} of {report.findings.length} compliance findings
+                    are deterministically auto-fixable locally
+                  </strong>
+                  <div className="bridge-sub">
+                    Preview your exact SBOM score uplift (up to 100/100 with CycloneDX 1.6 / SPDX
+                    3.0.1 + real SHA-512 digests) — 0 bytes leave your browser.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-seal"
+                  onClick={() => {
+                    setActiveTab('heal');
+                    void handleRunAutoHeal();
+                  }}
+                >
+                  Preview Auto-Heal Uplift
+                  <IconArrowRight size={13} />
+                </button>
+              </div>
+            )}
 
             <div className="table-wrap">
               <table>
@@ -1095,9 +1177,39 @@ export function WorkbenchView({
                   </div>
                   <div>
                     <h3 className="section-heading" style={{ fontSize: 14 }}>
-                      Output Preview ({healResult.targetFormat})
+                      Output Preview ({healResult.targetFormat}){' '}
+                      {!isPro && <span className="stamp stamp-pro">Preview</span>}
                     </h3>
-                    <div className="code-box">{healResult.healedJson.slice(0, 6000)}</div>
+                    {isPro ? (
+                      <div className="code-box">{healResult.healedJson.slice(0, 6000)}</div>
+                    ) : (() => {
+                      const trunc = truncateJsonPreview(healResult.healedJson, 18);
+                      return (
+                        <div className="locked-code-wrap">
+                          <div className="code-box locked-code-preview">{trunc.preview}</div>
+                          <div className="locked-code-overlay">
+                            <div className="locked-code-badge">
+                              <IconKey size={13} />
+                              +{trunc.hiddenLines.toLocaleString()} more lines (
+                              {(trunc.hiddenBytes / 1024).toFixed(1)} KB) healed locally
+                            </div>
+                            <div className="locked-code-sub">
+                              All {healResult.actions.length} patches &amp; SHA-512 hashes verified
+                              in your browser. Unlock Pro to export full{' '}
+                              <code>{healResult.targetFormat}</code> &amp; CLI automation.
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-seal"
+                              onClick={() => onRequirePro('Download Healed BSI v2.1.0 SBOM')}
+                            >
+                              Unlock Full Export ($49/mo or $399/yr)
+                              <IconArrowRight size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -1300,6 +1412,13 @@ export function WorkbenchView({
                 >
                   Seal &amp; Download 10-Yr Annex VII ZIP {!isPro && '(Pro)'}
                 </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => void handleOpenAuditCertificate()}
+                >
+                  Audit Certificate (PDF) {!isPro && '(Preview)'}
+                </button>
               </div>
 
               {packResult && (
@@ -1465,45 +1584,70 @@ export function WorkbenchView({
                   <strong>Statutory Filing Deadline (UTC):</strong>{' '}
                   <span className="sev error">{enisaDossier.deadlineIso}</span>
                 </div>
-                {enisaDossier.sections.map((sec) => (
-                  <div key={sec.sectionNumber} className="sub-panel" style={{ marginBottom: 12 }}>
-                    <h4 style={{ margin: '0 0 10px', fontSize: 13.5, fontFamily: 'var(--mono)', color: 'var(--seal)' }}>
-                      SECTION {sec.sectionNumber}: {sec.sectionTitle}
-                    </h4>
-                    <div className="table-wrap">
-                      <table>
-                        <tbody>
-                          {sec.fields.map((f) => (
-                            <tr key={f.fieldCode}>
-                              <td style={{ width: 90 }}><code>{f.fieldCode}</code></td>
-                              <td style={{ width: 240 }}>
-                                <strong>{f.label}</strong>
-                                <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{f.portalHint}</div>
-                              </td>
-                              <td style={{ fontFamily: 'var(--mono)', fontSize: 12, whiteSpace: 'pre-wrap' }}>
-                                {f.value}
-                              </td>
-                              <td style={{ width: 96 }}>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm"
-                                  onClick={() => {
-                                    void navigator.clipboard?.writeText(f.value);
-                                    setCopiedCode(f.fieldCode);
-                                    setTimeout(() => setCopiedCode(null), 1500);
-                                  }}
-                                >
-                                  {copiedCode === f.fieldCode ? <IconCheck size={12} /> : <IconCopy size={12} />}
-                                  {copiedCode === f.fieldCode ? 'Copied' : 'Copy'}
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                {enisaDossier.sections.map((sec) => {
+                  const lockedSection = !isPro && sec.sectionNumber > 1;
+                  return (
+                    <div key={sec.sectionNumber} className="sub-panel" style={{ marginBottom: 12 }}>
+                      <div className="toolbar" style={{ marginBottom: 10 }}>
+                        <h4 style={{ margin: 0, fontSize: 13.5, fontFamily: 'var(--mono)', color: 'var(--seal)' }}>
+                          SECTION {sec.sectionNumber}: {sec.sectionTitle}
+                        </h4>
+                        {lockedSection && <span className="stamp stamp-pro">Pro Dossier Section</span>}
+                      </div>
+                      {lockedSection ? (
+                        <div className="enisa-locked-row">
+                          <div className="enisa-locked-meta">
+                            <strong>{sec.fields.length} pre-filled ENISA SRP portal fields ready</strong>{' '}
+                            ({sec.fields.map((f) => f.fieldCode).join(', ')}) — mapped directly from
+                            your SBOM &amp; CVE inputs.
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-seal"
+                            onClick={() => onRequirePro('Full ENISA SRP 24h/72h/14d Portal Dossier')}
+                          >
+                            Unlock Section {sec.sectionNumber} (Pro)
+                            <IconArrowRight size={13} />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="table-wrap">
+                          <table>
+                            <tbody>
+                              {sec.fields.map((f) => (
+                                <tr key={f.fieldCode}>
+                                  <td style={{ width: 90 }}><code>{f.fieldCode}</code></td>
+                                  <td style={{ width: 240 }}>
+                                    <strong>{f.label}</strong>
+                                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{f.portalHint}</div>
+                                  </td>
+                                  <td style={{ fontFamily: 'var(--mono)', fontSize: 12, whiteSpace: 'pre-wrap' }}>
+                                    {f.value}
+                                  </td>
+                                  <td style={{ width: 108 }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm"
+                                      onClick={() => {
+                                        if (!onRequirePro('Copy-Ready ENISA SRP Portal Fields')) return;
+                                        void navigator.clipboard?.writeText(f.value);
+                                        setCopiedCode(f.fieldCode);
+                                        setTimeout(() => setCopiedCode(null), 1500);
+                                      }}
+                                    >
+                                      {copiedCode === f.fieldCode ? <IconCheck size={12} /> : <IconCopy size={12} />}
+                                      {copiedCode === f.fieldCode ? 'Copied' : isPro ? 'Copy' : 'Copy (Pro)'}
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1821,7 +1965,36 @@ export function WorkbenchView({
                       </div>
                       <span className="stamp stamp-free">0 Bytes Uploaded</span>
                     </div>
-                    <div className="code-box">{mergeResult.mergedJson.slice(0, 6000)}</div>
+                    {isPro ? (
+                      <div className="code-box">{mergeResult.mergedJson.slice(0, 6000)}</div>
+                    ) : (() => {
+                      const trunc = truncateJsonPreview(mergeResult.mergedJson, 18);
+                      return (
+                        <div className="locked-code-wrap">
+                          <div className="code-box locked-code-preview">{trunc.preview}</div>
+                          <div className="locked-code-overlay">
+                            <div className="locked-code-badge">
+                              <IconKey size={13} />
+                              +{trunc.hiddenLines.toLocaleString()} more lines (
+                              {(trunc.hiddenBytes / 1024).toFixed(1)} KB) merged locally
+                            </div>
+                            <div className="locked-code-sub">
+                              {mergeResult.deduplicatedComponents} deduplicated components ready in{' '}
+                              <code>{mergeResult.targetFormat}</code>. Unlock Pro to export full
+                              merged SBOM.
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-seal"
+                              onClick={() => onRequirePro('Download Merged Commercial Product SBOM')}
+                            >
+                              Unlock Full Export ($49/mo or $399/yr)
+                              <IconArrowRight size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
               </div>
@@ -2071,6 +2244,116 @@ export function WorkbenchView({
           </div>
         )}
       </div>
+
+      {/* Executive Audit Readiness Certificate Preview Modal */}
+      {certPreview && (
+        <div className="modal-backdrop" onClick={() => setCertPreview(null)}>
+          <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">
+                Executive Audit Readiness Certificate{' '}
+                {!isPro && <span className="stamp stamp-pro" style={{ marginLeft: 8 }}>Watermarked Preview</span>}
+              </h3>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                aria-label="Close certificate preview"
+                onClick={() => setCertPreview(null)}
+                style={{ padding: '4px 6px' }}
+              >
+                <IconCross size={14} />
+              </button>
+            </div>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 0, marginBottom: 14 }}>
+              Print-ready HTML/PDF certificate for CE Annex VII technical files, US FDA 510(k) eSTAR
+              packages, and enterprise customer security questionnaires — generated 100% locally.
+            </p>
+
+            <div className={`cert-preview-sheet ${!isPro ? 'watermarked' : ''}`}>
+              {!isPro && (
+                <div className="cert-watermark-layer" aria-hidden="true">
+                  EVALUATION PREVIEW · UNLOCK AT ANNEXSEAL.DEV
+                </div>
+              )}
+              <div className="cert-sheet-head">
+                <div>
+                  <div className="cert-kicker">AnnexSeal · Offline Audit Readiness Certificate</div>
+                  <div className="cert-prod">
+                    {certPreview.productName} <span>v{certPreview.productVersion}</span>
+                  </div>
+                  <div className="cert-meta-line">
+                    {licensePayload?.org ?? certPreview.manufacturer} · {certPreview.profileLabel} ·{' '}
+                    {certPreview.sourceFormat}
+                  </div>
+                </div>
+                <div
+                  className={`cert-score-box ${
+                    (certPreview.errorsAfter ?? certPreview.errorsBefore) === 0 ? 'ok' : 'bad'
+                  }`}
+                >
+                  <div className="cert-score-num">
+                    {certPreview.scoreAfter ?? certPreview.scoreBefore}/100
+                  </div>
+                  <div className="cert-score-sub">
+                    {(certPreview.errorsAfter ?? certPreview.errorsBefore) === 0
+                      ? 'AUDIT READY'
+                      : `${certPreview.errorsAfter ?? certPreview.errorsBefore} ERRORS`}
+                  </div>
+                </div>
+              </div>
+
+              <div className="cert-kpi-grid">
+                <div className="cert-kpi">
+                  <strong>{certPreview.totalComponents}</strong>
+                  <span>Components</span>
+                </div>
+                <div className="cert-kpi">
+                  <strong>{certPreview.sha512CoveragePct}%</strong>
+                  <span>SHA-512 Coverage</span>
+                </div>
+                <div className="cert-kpi">
+                  <strong>{certPreview.kevMatchCount}</strong>
+                  <span>Offline CISA KEVs</span>
+                </div>
+                <div className="cert-kpi">
+                  <strong>{certPreview.licenseCounts.strongCopyleft}</strong>
+                  <span>Strong Copyleft</span>
+                </div>
+              </div>
+
+              <div className="cert-attest-bar">
+                <div>
+                  <strong>SBOM SHA-256:</strong>{' '}
+                  <code>
+                    {isPro
+                      ? certPreview.sbomSha256
+                      : `${certPreview.sbomSha256.slice(0, 12)}... [UNLOCK PRO FOR FULL FINGERPRINT]`}
+                  </code>
+                </div>
+                <div>
+                  <strong>Execution:</strong> Local Web Worker · Edge CSP connect-src &apos;none&apos; · 0 Bytes Uploaded
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
+              <button type="button" className="btn" onClick={() => setCertPreview(null)}>
+                Close
+              </button>
+              <button
+                type="button"
+                className="btn btn-seal"
+                onClick={() => handleDownloadAuditCertificate(certPreview)}
+              >
+                {isPro
+                  ? 'Download Clean Certificate (HTML / Print to PDF)'
+                  : 'Unlock Clean Unwatermarked Certificate ($49/mo or $399/yr)'}
+                <IconArrowRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

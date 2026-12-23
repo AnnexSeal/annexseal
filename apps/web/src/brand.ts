@@ -6,6 +6,11 @@ export const BRAND = {
   supportEmail: 'support@annexseal.dev',
   npmPackage: 'annexseal',
   githubRepo: 'https://github.com/AnnexSeal/annexseal',
+  registries: {
+    cyclonedxToolCenter: 'https://cyclonedx.org/tool-center/',
+    spdxToolsDirectory: 'https://spdx.dev/use/spdx-tools/',
+    githubMarketplace: 'https://github.com/marketplace/actions/annexseal-eu-cra-bsi-sbom-compliance-gate',
+  },
   // Live Mode Dodo Payments checkout URLs (Merchant of Record -> Wise Business)
   checkout: {
     teamMonthly:

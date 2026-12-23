@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BRAND } from '../brand.js';
-import { IconArrowRight, IconCheck, IconKey } from './Icons.js';
+import { buildProcurementBrief } from '../utils/auditCertificate.js';
+import { IconArrowRight, IconCheck, IconCopy, IconKey } from './Icons.js';
 
 interface PricingViewProps {
   compact?: boolean;
@@ -14,6 +15,13 @@ export function PricingView({
   onOpenLicenseModal,
 }: PricingViewProps) {
   const [billing, setBilling] = useState<'annual' | 'monthly'>('annual');
+  const [copiedBrief, setCopiedBrief] = useState(false);
+
+  const handleCopyBrief = () => {
+    void navigator.clipboard?.writeText(buildProcurementBrief());
+    setCopiedBrief(true);
+    setTimeout(() => setCopiedBrief(false), 2200);
+  };
 
   return (
     <section className="band" style={compact ? { borderBottom: 'none' } : { borderBottom: 'none' }}>
@@ -26,6 +34,24 @@ export function PricingView({
               One offline <code>Ed25519</code> license key unlocks unlimited repositories, unlimited
               products, and air-gapped CI runners — zero phone-home telemetry, zero seat tax.
             </p>
+            <div className="pricing-trust-strip">
+              <a
+                href={BRAND.registries.cyclonedxToolCenter}
+                target="_blank"
+                rel="noreferrer"
+              >
+                ✓ OWASP CycloneDX Tool Center
+              </a>
+              <a
+                href={BRAND.registries.spdxToolsDirectory}
+                target="_blank"
+                rel="noreferrer"
+              >
+                ✓ Linux Foundation SPDX 3.0 Directory
+              </a>
+              <span>✓ 14-Day Refund Guarantee</span>
+              <span>✓ Instant EU VAT Reverse-Charge Invoice</span>
+            </div>
           </div>
 
           <div className="billing-toggle-wrap">
@@ -128,6 +154,10 @@ export function PricingView({
                   </li>
                   <li>
                     <IconCheck size={14} />
+                    <span>Executive Audit Readiness Certificate (printable HTML/PDF)</span>
+                  </li>
+                  <li>
+                    <IconCheck size={14} />
                     <span>ENISA SRP 24h / 72h / 14d manual portal dossiers</span>
                   </li>
                 </ul>
@@ -201,6 +231,77 @@ export function PricingView({
               </a>
             </div>
           </div>
+
+          {/* 1-Click Procurement / Manager Approval Brief Bar */}
+          <div className="procurement-bar">
+            <div>
+              <strong>Evaluating AnnexSeal for your engineering team or Confluence/Jira review?</strong>
+              <div className="procurement-sub">
+                Copy a concise security, compliance, EU VAT invoicing, and ROI summary ready to
+                paste for manager or procurement sign-off.
+              </div>
+            </div>
+            <button type="button" className="btn btn-sm btn-primary" onClick={handleCopyBrief}>
+              {copiedBrief ? <IconCheck size={13} /> : <IconCopy size={13} />}
+              {copiedBrief ? 'Copied for Jira / Confluence / Email' : 'Copy Manager / Procurement Brief'}
+            </button>
+          </div>
+
+          {/* Cost & Architecture Comparison vs Alternatives */}
+          {!compact && (
+            <div style={{ marginTop: 32 }}>
+              <div className="compare-head-row">
+                <div className="band-kicker" style={{ marginBottom: 0 }}>
+                  ROI &amp; Security Architecture Comparison
+                </div>
+                <span className="mobile-scroll-hint">Swipe → to compare alternatives</span>
+              </div>
+              <div className="compare-wrap">
+                <table className="compare-table">
+                  <thead>
+                    <tr>
+                      <th>Evaluation Criteria</th>
+                      <th className="hl">AnnexSeal Team Pro</th>
+                      <th>Cloud CRA / SBOM SaaS</th>
+                      <th>External CRA Consultant</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Typical Annual Cost</strong></td>
+                      <td className="hl"><strong>$399 / year</strong> (or $49/mo)</td>
+                      <td>€6,000 – €25,000 / year</td>
+                      <td>€2,000+ per release (€150–€250/hr)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Data Residency / Uploads</strong></td>
+                      <td className="hl"><strong>0 bytes egress</strong> (CSP connect-src &apos;none&apos;)</td>
+                      <td>Requires uploading proprietary SBOMs</td>
+                      <td>Email / portal file sharing</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Product &amp; Repo Limits</strong></td>
+                      <td className="hl"><strong>Unlimited</strong> products &amp; repos</td>
+                      <td>Per-product &amp; per-seat caps</td>
+                      <td>Billed per product audit</td>
+                    </tr>
+                    <tr>
+                      <td><strong>BSI v2.1.0 &amp; SPDX 3.0.1 Healing</strong></td>
+                      <td className="hl"><strong>Deterministic 1-click</strong> + 11 lockfiles</td>
+                      <td>Alert-only or manual workflows</td>
+                      <td>Manual spreadsheet remediation</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Air-Gapped CI / Procurement</strong></td>
+                      <td className="hl"><strong>Instant ANX1 key</strong> + EU VAT invoice</td>
+                      <td>Sales call + vendor security review</td>
+                      <td>Weeks of scoping &amp; SOW</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {!compact && (
             <div className="faq-grid">
